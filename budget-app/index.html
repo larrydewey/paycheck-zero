@@ -255,7 +255,7 @@ const LS='paycheck-budget-v2';let S,dbRef=null,tmr,busy=false,again=false;
 try{const j=localStorage.getItem(LS);if(j)S=JSON.parse(j)}catch(e){}
 const setSync=t=>{$('#sync').textContent=t};
 function save(){S.at=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}clearTimeout(tmr);tmr=setTimeout(flush,700)}
-async function flush(){if(!dbRef)return;if(busy){again=true;return}busy=true;try{await dbRef.set({json:JSON.stringify(S),at:S.at});setSync('Saved to your account')}catch(e){setSync('Saved on this device only')}busy=false;if(again){again=false;flush()}}
+async function flush(){if(srvOn())return pushState();if(!dbRef)return;if(busy){again=true;return}busy=true;try{await dbRef.set({json:JSON.stringify(S),at:S.at});setSync('Saved to your account')}catch(e){setSync('Saved on this device only')}busy=false;if(again){again=false;flush()}}
 (async()=>{try{if(!window.claude)return;const db=await claude.use('db'),user=await claude.use('user');if(!db||!user)return;const id=await user.id();if(!id)return;dbRef=db.collection('data/users/'+id).doc('state');const r=await dbRef.get();let d=r&&(typeof r.data==='function'?r.data():r);if(d&&d.data&&!d.json)d=d.data;if(d&&d.json){const remote=JSON.parse(d.json);if(!S.at||(remote.at||0)>=S.at){S=remote;render()}else flush()}else flush();setSync('Saved to your account')}catch(e){setSync('Saved on this device only')}})();
 
 /* ---------- money model ---------- */
@@ -372,8 +372,8 @@ function vAccts(){
   const aqq=aq.trim().toLowerCase(),tx=S.tx.filter(t=>(!actFilter||t.from===actFilter||t.to===actFilter)&&(!aqq||(t.note+' '+aname(t.from)+' '+aname(t.to)+' '+t.amt).toLowerCase().includes(aqq))).slice().sort((x,y)=>(y.date||'').localeCompare(x.date||'')).slice(0,80);
   const txr=tx.map(t=>{const sign=actFilter?(t.to===actFilter?'+':'−'):'';return `<li><div><button class="tl" data-act="edittx" data-id="${esc(t.id)}"><span class="t">${esc(t.note||'Transfer')}</span> <span class="pen">Edit</span></button><div class="d">${esc(short(t.date))} · ${esc(aname(t.from))} → ${esc(aname(t.to))}</div></div><span class="num">${sign}${money(t.amt)}</span><button class="x" data-act="deltx" data-id="${esc(t.id)}" aria-label="Delete">×</button></li>`}).join('');
   return `<section class="card"><h2>My banks and cards</h2><div class="banks">${S.banks.map(b=>bankLink(b.id,'bchip')).join('')}<button class="bchip add2" data-act="addbank">+ Add a bank</button></div><div class="tools" style="margin:8px 0 0"><span class="lbl">Opens the bank’s website in your browser.</span><span class="sp"></span><button class="btn sm" data-act="banks">Edit list</button></div></section>
-  <section class="card"><h2>Bring in your bank activity</h2><div class="lbl">Once a week: download a CSV from each bank or card, then import it here. Anything already in the app is skipped or matched.</div>
-  <div class="tools" style="margin:12px 0 0"><label class="btn pri" style="display:inline-flex;align-items:center;font-size:15px">Import a CSV file<input type="file" accept=".csv,text/csv" data-act="csv" hidden></label><button class="btn" data-act="plaid">About Plaid</button></div>
+  <section class="card"><h2>Bring in your bank activity</h2><div class="lbl">${plaidLinked()?'Connected banks bring in their activity by themselves each time you open the app. For any other bank or card: download a CSV from it and import it here.':'Once a week: download a CSV from each bank or card, then import it here. Anything already in the app is skipped or matched.'}</div>${plaidBox()}
+  <div class="tools" style="margin:12px 0 0"><label class="btn pri" style="display:inline-flex;align-items:center;font-size:15px">Import a CSV file<input type="file" accept=".csv,text/csv" data-act="csv" hidden></label>${plaidOK()?'':'<button class="btn" data-act="plaid">About Plaid</button>'}</div>
   <details class="howto"><summary>How to download from your banks</summary><ul><li><b>Mountain America (MACU)</b> ${bankLink('macu','lnk')}<span>Sign in at macu.com in a web browser (not the app). Open the account, find the Export or Download icon above the transaction list, pick the dates and choose CSV.</span></li><li><b>Ally</b>${bankLink('ally','lnk')}<span>Sign in at ally.com. Open the account, scroll to Transaction History and tap the download icon above the list. Pick the dates (Ally keeps up to 18 months) and choose CSV, not Quicken.</span></li><li><b>American Express</b>${bankLink('amex','lnk')}<span>Sign in at americanexpress.com and open Statements & Activity. Pick the billing period or a date range, tap Download and choose CSV.</span></li><li><b>Citi</b>${bankLink('citi','lnk')}<span>Sign in at citi.com and open the card. Under your activity, use Filter By to set the dates, then tap the download icon at the upper right of the list and choose CSV.</span></li><li><b>Navy Federal</b>${bankLink('nfcu','lnk')}<span>Sign in at navyfederal.org in a web browser. Open the account, tap Download above the transaction history, choose the dates and pick CSV.</span></li><li><b>Charles Schwab</b>${bankLink('schwab','lnk')}<span>Sign in at schwab.com, go to Accounts › History and pick your Schwab Bank checking account. Choose Transactions, set the dates, then Export › CSV.</span></li><li><b>Capital One</b>${bankLink('capone','lnk')}<span>Sign in at capitalone.com and open the card or 360 account. Choose Download Transactions (under the statement section), pick CSV and a custom date range, then Export.</span></li>${S.banks.filter(b=>!BANKS0[b.id]).map(b=>`<li><b>${esc(b.name)}</b> ${bankLink(b.id,'lnk')}<span>Sign in on their website. Open the account and look for Download or Export near the transaction list, then choose CSV (not PDF or Quicken).</span></li>`).join('')}</ul><p class="hint">Tip: some banks only offer downloads on their website, not in their phone app. You can open the website in your phone’s browser, download, then come back here and tap Import.</p></details></section>
   <section class="card"><h2>Accounts</h2><ul class="list">${accs}</ul><button class="add" data-act="addacct">+ Add account</button></section>
   <section class="card"><h2>Move money</h2><div class="lbl">Record a transfer so you always know where it went.</div>
@@ -477,7 +477,7 @@ function vReg(id){const a=acct(id);if(!a)return '<div class="empty">That account
   const cc=a.type==='credit',rows=regRows(id),now=bal(id),bank=balC(id),show=x=>cc?-x:x,P=S.tx.filter(t=>t.pend&&(t.from===id||t.to===id)).sort((x,y)=>(x.date||'').localeCompare(y.date||''));
   const months={};for(const r of rows.slice().reverse())(months[ym(r.t.date)]=months[ym(r.t.date)]||[]).push(r);
   const pend=S.pc.lines.filter(l=>!l.paid&&(l.from===id||l.to===id));
-  const rc=recon[id],diff=rc!=null&&rc!==''?r2(show(bank)-r2(rc)):null;
+  const fromBank=recon[id]===undefined&&a.bankBal!=null,rc=fromBank?r2(cc?-a.bankBal:a.bankBal):recon[id],diff=rc!=null&&rc!==''?r2(show(bank)-r2(rc)):null;
   const body=Object.entries(months).map(([k,rs])=>{const inT=r2(rs.filter(r=>r.inn).reduce((s,r)=>s+r.t.amt,0)),outT=r2(rs.filter(r=>!r.inn).reduce((s,r)=>s+r.t.amt,0));
     return `<div class="rmh"><b>${esc(ymName(k))}</b><span>${cc?'Charges':'Out'} <b class="num">${money(outT)}</b> · ${cc?'Paid':'In'} <b class="num">${money(inT)}</b></span></div>${rs.map(({t,inn,b})=>{const other=inn?t.from:t.to,lbl=other?(inn?'from ':'to ')+aname(other):(t.cat?cat(t.cat).name+(t.sub?' · '+t.sub:''):'');const lbl2=t.bankNote&&t.bankNote!==t.note?(lbl?lbl+' · ':'')+'bank: '+t.bankNote:lbl;
       return `<button class="reg" data-act="edittx" data-id="${esc(t.id)}"><span class="rd">${esc(md(t.date))}</span><span class="rn"><span>${esc(t.note||'—')}</span><small>${esc(lbl2)}</small></span><span class="ra num ${inn?'in':''}">${(cc?!inn:inn)?'+':'−'}$${plain(t.amt)}</span><span class="rb num">${money(show(b))}</span></button>`}).join('')}`}).join('');
@@ -485,13 +485,13 @@ function vReg(id){const a=acct(id);if(!a)return '<div class="empty">That account
   <section class="sum"><div class="lbl">${esc(TYPES[a.type]||'')}</div><h2 style="font-size:28px">${esc(a.name)}</h2><div class="big${!cc&&now<0?' neg':''}">${money(show(now))}</div><div class="lbl">${cc?'owed, counting pending charges':'you can actually spend — pending bills already taken out'}</div>
   <div class="twob"><div><span class="lbl">${cc?'Card website shows':'Bank shows'}</span><b class="num">${money(show(bank))}</b></div><div><span class="lbl">Waiting to clear</span><b class="num">${P.length?money(Math.abs(r2(show(now)-show(bank)))):'—'}</b><span class="lbl">${P.length} item${P.length===1?'':'s'}</span></div></div>
   ${balChart(rows,a)}
-  <div class="recon"><label>Check against my bank: what does ${cc?'the card website say you owe':'your bank say is in it'}?<input id="rc" data-id="${esc(id)}" type="text" data-money="1" autocomplete="off" inputmode="decimal" value="${rc==null?'':money(rc)}" placeholder="$0.00"></label>${diff==null?'':diff===0?'<p class="ok">✓ Matches your bank</p>':`<p class="neg">The app shows ${money(Math.abs(diff))} ${diff>0?'more':'less'} than your bank. Look for a missing or doubled entry, or one with a different amount.</p>`}</div>
+  <div class="recon"><label>Check against my bank: what does ${cc?'the card website say you owe':'your bank say is in it'}?${fromBank?` <small>(filled in from the bank${a.bankAt?' on '+esc(md(a.bankAt)):''})</small>`:''}<input id="rc" data-id="${esc(id)}" type="text" data-money="1" autocomplete="off" inputmode="decimal" value="${rc==null?'':money(rc)}" placeholder="$0.00"></label>${diff==null?'':diff===0?'<p class="ok">✓ Matches your bank</p>':`<p class="neg">The app shows ${money(Math.abs(diff))} ${diff>0?'more':'less'} than your bank. Look for a missing or doubled entry, or one with a different amount.</p>`}</div>
   <div class="tools" style="margin:12px 0 0"><button class="btn pri" data-act="newtx" data-id="${esc(id)}">+ Add transaction</button><button class="btn" data-act="editacct" data-id="${esc(id)}">Edit account</button>${bankLink(a.bank)}</div></section>
   ${P.length?`<section class="card pendc"><h2>⏳ Paid, waiting to clear</h2><div class="lbl">Already subtracted from what you can spend, but not in your bank yet. Tap Cleared when it shows up at the bank.</div><ul class="list">${P.map(t=>{const inn=t.to===id;return `<li><button class="tl" data-act="edittx" data-id="${esc(t.id)}"><span class="t">${esc(t.note)}</span><span class="d" style="display:block">paid ${esc(md(t.date))}${(inn?t.from:t.to)?' · '+(inn?'from ':'to ')+esc(aname(inn?t.from:t.to)):''}</span></button><span class="num">${(cc?!inn:inn)?'+':'−'}$${plain(t.amt)}</span><button class="btn sm" data-act="clear" data-id="${esc(t.id)}">Cleared</button></li>`}).join('')}</ul></section>`:''}
   ${pend.length?`<section class="card"><h2>Planned, not paid yet</h2><div class="lbl">On this paycheck but not checked off, so not counted above.</div><ul class="list">${pend.map(l=>`<li><span>${esc(l.name)}</span><span class="num">${money(l.amt)}</span><span></span></li>`).join('')}</ul></section>`:''}
   <section class="card"><h2 style="margin-bottom:8px">Cleared — matches your ${cc?'card statement':'bank'}</h2><div class="reghead"><span>Date</span><span>Description</span><span>${cc?'Amount':'In / out'}</span><span>${cc?'Owed':'Balance'}</span></div>${body||'<p class="hint">No transactions yet.</p>'}
   <div class="rmh"><b>Starting balance</b><span class="num">${money(show(+a.open))}</span></div></section>`}
-const vMore=()=>vHist()+vSetup();
+const vMore=()=>vHist()+vSetup()+vConn();
 const VIEWS={paycheck:vPay,bills:vBills,plan:vBills,card:vCard,spending:vSpend,accounts:vAccts,more:vMore,history:vMore,setup:vMore};
 const route=()=>{const h=location.hash.slice(1);return VIEWS[h]||h.startsWith('reg-')?h:'paycheck'};
 function migrate(){if(!S.banks)S.banks=Object.entries(BANKS0).map(([id,[name,url]])=>({id,name,url}));for(const[id,name,subs]of DEFCATS)if(!S.cats.some(c=>c.id===id))S.cats.splice(S.cats.length-1,0,{id,name,subs:[...subs],color:PAL[S.cats.length%PAL.length]});
@@ -664,13 +664,164 @@ function importCSV(text){const rows=parseCSV(text);if(rows.length<2)return open(
   open(`<form><h3>Import ${items.length} ${amz?'Amazon items':'transactions'}</h3>${items.length?'':'<p class="hint">No transactions found in that file. Make sure it’s the CSV download, not a PDF statement.</p>'}<div style="display:grid;gap:10px"><label>${amz?'Paid with':'Into account'}<select name="acct">${accOpts(S.accounts.find(a=>a.type==='credit')?.id||'chk')}</select></label>
   ${mode==='neg'||mode==='pos'?`<label>In this file, money going out (or a card charge) shows as<select name="neg"><option value="neg"${mode==='neg'?' selected':''}>a negative number (most banks, Ally)</option><option value="pos"${mode==='pos'?' selected':''}>a positive number (Amex and some cards)</option></select></label>`:''}${pendSkip?`<p class="hint">${pendSkip} pending row${pendSkip>1?'s':''} skipped — they’ll come in once they post.</p>`:''}${amz?'':`<label class="ck"><input type="checkbox" name="skipamz">Skip Amazon charges (I import Amazon orders for item detail)</label>`}
   <p class="hint">Anything already imported is skipped. Bills you already checked off are matched by amount and date (within a week) and marked cleared, even if the bank words them differently. New purchases get a category automatically.</p></div>${acts('','Import')}</form>`,
-  fd=>{const seen=new Set(S.tx.flatMap(t=>[t.bankKey,t.date+'|'+t.amt+'|'+t.note].filter(Boolean)));let n=0,m=0,d=0;const days=(a,b)=>Math.abs(pd(a)-pd(b))/864e5;
-    for(const it of items){if(!amz&&fd.skipamz&&/amzn|amazon/i.test(it.note))continue;const out=amz||(mode==='known'?it.v<0:(fd.neg||mode)==='neg'?it.v<0:it.v>0),amt=r2(Math.abs(it.v)),k=fd.acct+'|'+it.date+'|'+amt+'|'+it.note;
-      if(seen.has(k)||seen.has(it.date+'|'+amt+'|'+it.note)){d++;continue}seen.add(k);
-      const c=S.tx.filter(t=>!t.bankKey&&t.src!=='import'&&(out?t.from===fd.acct:t.to===fd.acct)&&Math.abs(t.amt-amt)<.005&&days(t.date,it.date)<=7).sort((x,y)=>days(x.date,it.date)-days(y.date,it.date))[0];
-      if(c){c.pend=false;c.date=it.date;c.bankKey=k;c.bankNote=it.note;m++;continue}
-      const g=out?guess(it.note):{cat:'',sub:''};S.tx.push({id:uid(),date:it.date,from:out?fd.acct:'',to:out?'':fd.acct,amt,note:it.note,src:'import',cat:g.cat,sub:g.sub,bankKey:k});n++}
+  fd=>{const sel=items.filter(it=>amz||!fd.skipamz||!/amzn|amazon/i.test(it.note)).map(it=>{const out=amz||(mode==='known'?it.v<0:(fd.neg||mode)==='neg'?it.v<0:it.v>0),amt=r2(Math.abs(it.v));return{date:it.date,note:it.note,out,amt,key:fd.acct+'|'+it.date+'|'+amt+'|'+it.note}});
+    const{n,m,d}=bankMerge(fd.acct,sel,{});
     spM=null;importMsg=`${n} new · ${m} matched to entries you already had (now marked cleared) · ${d} already imported, skipped`;setSync(n+' new, '+m+' matched')})}
+
+/* ---------- bank matching (CSV files and Plaid) ---------- */
+// items: {date, note, out, amt, key, pfc?}. Skips what's already in, matches bills you checked off (same amount,
+// within a week, any wording) and marks them cleared, and adds the rest with a category.
+function bankMerge(acctId,items,opt){const seen=new Set(S.tx.flatMap(t=>[t.bankKey,t.bankKey2,t.date+'|'+t.amt+'|'+t.note].filter(Boolean)));let n=0,m=0,d=0;
+  const days=(a,b)=>Math.abs(pd(a)-pd(b))/864e5,near=(t,it,w)=>Math.abs(t.amt-it.amt)<.005&&days(t.date,it.date)<=w;
+  for(const it of items){const k=it.key,side=it.out?'from':'to';
+    if(seen.has(k)||(!opt.plaid&&seen.has(it.date+'|'+it.amt+'|'+it.note))){d++;continue}seen.add(k);
+    // A transfer between two of your accounts can be matched once from each side.
+    const free=t=>!t.bankKey||(!!(t.from&&t.to)&&!!t.bankSide&&t.bankSide!==side&&!t.bankKey2);
+    const c=S.tx.filter(t=>t.src!=='import'&&(it.out?t.from===acctId:t.to===acctId)&&free(t)&&near(t,it,7)).sort((x,y)=>days(x.date,it.date)-days(y.date,it.date))[0];
+    if(c){if(!c.bankKey){c.pend=false;c.date=it.date;c.bankKey=k;c.bankNote=it.note;c.bankSide=side}else{c.pend=false;c.bankKey2=k}m++;continue}
+    if(opt.plaid){
+      // Already brought in from a CSV file before the bank was connected.
+      const twin=S.tx.find(t=>t.src==='import'&&!t.bankKey2&&!String(t.bankKey||'').startsWith('plaid:')&&(it.out?t.from===acctId&&!t.to:t.to===acctId&&!t.from)&&near(t,it,3));
+      if(twin){twin.bankKey2=k;d++;continue}
+      // The other half of a move between two connected accounts (a card payment, say): one transfer, not spending.
+      const o=opt.pair&&S.tx.find(t=>t.src==='import'&&!t.bankKey2&&near(t,it,5)&&(it.out?!t.from&&t.to&&t.to!==acctId&&opt.pair.has(t.to):!t.to&&t.from&&t.from!==acctId&&opt.pair.has(t.from)));
+      if(o){if(it.out)o.from=acctId;else o.to=acctId;o.bankKey2=k;o.cat='';o.sub='';o.pend=false;m++;continue}}
+    const g=it.out?bankCat(it):{cat:'',sub:''};S.tx.push({id:uid(),date:it.date,from:it.out?acctId:'',to:it.out?'':acctId,amt:it.amt,note:it.note,src:'import',cat:g.cat,sub:g.sub,bankKey:k,bankSide:side});n++}
+  return{n,m,d}}
+// Our own rules first; Plaid's category only when they find nothing.
+function bankCat(it){const g=guess(it.note),P=it.pfc&&it.pfc.primary||'',D=it.pfc&&it.pfc.detailed||'';if(g.cat!=='other'||!P)return g;
+  const pick=(c,s)=>S.cats.some(x=>x.id===c)?{cat:c,sub:s&&(cat(c).subs||[]).includes(s)?s:''}:g;
+  if(/GROCERIES/.test(D))return pick('food','Groceries');if(P==='FOOD_AND_DRINK')return pick('food','Restaurants & takeout');
+  if(P==='TRANSPORTATION')return pick('trans',/_GAS$/.test(D)?'Gas':'');if(/_RENT$/.test(D))return pick('housing','');if(P==='RENT_AND_UTILITIES')return pick('util','');
+  if(P==='LOAN_PAYMENTS')return pick('debt','');if(P==='MEDICAL')return pick('health','');if(P==='PERSONAL_CARE')return pick('personal','Personal care');
+  if(P==='TRAVEL')return pick('fun','Travel');if(P==='ENTERTAINMENT')return pick('fun','');if(P==='HOME_IMPROVEMENT')return pick('housing','Home maintenance');
+  if(/DONATIONS/.test(D))return pick('giving','');if(/INSURANCE/.test(D))return pick('ins','');if(P==='BANK_FEES')return pick('misc','');return g}
+
+/* ---------- your server: the same budget on every device, and Plaid ---------- */
+// The Android app provides PBNative (a message channel that only this page's origin can use). On a PaycheckZero
+// server, /budget marks itself with <meta name="pb-server"> and talks to the same API with the sign-in cookie.
+const NATIVE=window.PBNative||null,SAME=!!document.querySelector('meta[name="pb-server"]');
+const Srv={info:null,plaid:null,ver:0,busy:false,again:false};
+try{Srv.ver=+localStorage.getItem(LS+'-ver')||0}catch(e){}
+const setVer=v=>{Srv.ver=v||0;try{localStorage.setItem(LS+'-ver',String(Srv.ver))}catch(e){}};
+const srvOn=()=>SAME||!!(Srv.info&&Srv.info.signedIn);
+let natSeq=0;const natWait={};
+if(NATIVE)NATIVE.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}const w=natWait[m.id];if(!w)return;delete natWait[m.id];if(m.ok)w.res(m.data);else{const er=new Error(m.error||'');er.exit=!!m.exit;w.rej(er)}};
+const nat=(op,args={})=>new Promise((res,rej)=>{const id=++natSeq;natWait[id]={res,rej};NATIVE.postMessage(JSON.stringify({id,op,...args}))});
+async function api(method,path,body){let r;
+  if(NATIVE)r=await nat('api',{method,path,body:body===undefined?null:JSON.stringify(body)});
+  else{const x=await fetch(path,{method,credentials:'same-origin',headers:{'x-pz-budget':'1','content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});r={status:x.status,body:await x.text()}}
+  let data=null;try{data=r.body?JSON.parse(r.body):null}catch(_){}
+  if(r.status===401){if(NATIVE){Srv.info={...(Srv.info||{}),signedIn:false};Srv.plaid=null;render()}else location.href='/login'}
+  if(r.status===409&&/\/state$/.test(path))return{status:409,data};
+  if(r.status>=400){const msg=(data&&data.error&&data.error.message)||(r.status===401?'Your sign-in ran out. Sign in again under More.':'The server answered '+r.status+'.');const er=new Error(msg.replace(/^RECONNECT: /,''));er.status=r.status;er.reconnect=/^RECONNECT:/.test(msg);throw er}
+  return{status:r.status,data}}
+const offline=()=>setSync('Saved on this device — it syncs when it can');
+function adopt(st,ver){S=st;setVer(ver);try{localStorage.setItem(LS,JSON.stringify(S))}catch(_){}render();setSync('Synced')}
+async function pushState(){if(!srvOn())return;if(Srv.busy){Srv.again=true;return}Srv.busy=true;
+  try{for(let i=0;i<3;i++){const r=await api('PUT','/api/v1/budget/state',{base_version:Srv.ver,state:S});
+      if(r.status===409){const d=r.data||{};if(d.state&&(d.state.at||0)>(S.at||0)){adopt(d.state,d.version);break}setVer(d.version);continue}
+      setVer(r.data.version);setSync('Synced');break}}catch(e){offline()}
+  Srv.busy=false;if(Srv.again){Srv.again=false;pushState()}}
+const hasData=s=>!!(s&&s.at&&((s.tx||[]).length||(s.accounts||[]).length||(s.bills||[]).length));
+async function pullState(){if(!srvOn()||Srv.busy)return;
+  try{const d=(await api('GET','/api/v1/budget/state')).data||{};
+    if(!d.version||!d.state)return pushState();
+    if(d.version===Srv.ver){if((S.at||0)>(d.state.at||0))pushState();else setSync('Synced');return}
+    if(!Srv.ver&&hasData(S)&&hasData(d.state)&&JSON.stringify(S)!==JSON.stringify(d.state))return chooseDlg(d);
+    if(!S.at||(d.state.at||0)>=S.at)adopt(d.state,d.version);else{setVer(d.version);pushState()}}catch(e){offline()}}
+function chooseDlg(d){const when=t=>t?new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):'never';
+  open(`<form><h3>Which budget should we keep?</h3><p class="hint">Your server already has a budget, and so does this device. Keep one; the other is replaced on every device.</p>
+  <label class="ck"><input type="radio" name="k" value="srv" checked>The one on the server — last changed ${esc(when(d.state.at))}</label>
+  <label class="ck"><input type="radio" name="k" value="here">The one on this device — last changed ${esc(when(S.at))}</label>${acts('','Keep it')}</form>`,
+  fd=>{if(fd.k==='srv')S=d.state;setVer(d.version);setTimeout(loadPlaid,50)})}
+const note=(h,msg)=>open(`<form><h3>${esc(h)}</h3><p class="hint">${esc(msg)}</p>${acts('','OK')}</form>`,()=>{dlg.close();return false});
+async function srvSignIn(fd,f){const b=f.querySelector('button');if(b){b.disabled=true;b.textContent='Signing in…'}
+  try{Srv.info=await nat('signIn',{server:fd.server.trim(),email:fd.email.trim(),password:fd.password});setVer(0);render();await pullState();await loadPlaid();autoBank()}
+  catch(e){render();note('Couldn’t sign in',e.message||'Check the address, email and password.')}}
+async function srvSignOut(){try{Srv.info=await nat('signOut')}catch(_){}Srv.plaid=null;setVer(0);setSync('Saved on this device');render()}
+function vConn(){
+  if(SAME)return `<section class="card"><h2>Sync</h2><div class="lbl">This budget is saved on your PaycheckZero server, so it’s the same here and in the phone app.</div><div class="tools" style="margin:12px 0 0"><button class="btn" data-act="srvsync">Sync now</button></div></section>`;
+  if(!NATIVE)return '';const i=Srv.info||{};
+  if(i.signedIn)return `<section class="card"><h2>Sync and bank connections</h2><div class="lbl">Signed in to <b>${esc(i.server)}</b> as ${esc(i.email)}. This budget stays the same on every phone and computer signed in there${plaidOK()?', and your banks connect under Accounts':''}.</div><div class="tools" style="margin:12px 0 0"><button class="btn" data-act="srvsync">Sync now</button><button class="btn" data-act="srvout">Sign out</button></div></section>`;
+  return `<section class="card"><h2>Sync and bank connections</h2><div class="lbl">Sign in to your PaycheckZero server to keep this budget the same on your phone and computer, and to connect your banks through Plaid. Until then, everything stays on this phone.</div>
+  <form class="grid" data-form="srvin" style="margin-top:10px"><label>Server address<input name="server" required value="${esc(i.server||'')}" placeholder="https://budget.example.com" inputmode="url" autocapitalize="off" autocomplete="url"></label><label>Email<input name="email" type="email" required value="${esc(i.email||'')}" autocomplete="username" autocapitalize="off"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button class="btn pri">Sign in</button></form>
+  <p class="hint">The same email and password you use on the server’s website. An http:// address (no “s”) only works at home on your own Wi-Fi.</p></section>`}
+
+/* ---------- Plaid ---------- */
+const plaidOK=()=>srvOn()&&!!(Srv.plaid&&Srv.plaid.configured);
+const pItems=()=>(S.plaid&&S.plaid.items)||[];
+const plaidLinked=()=>plaidOK()&&pItems().some(it=>it.accts.some(p=>acct(p.acct)));
+function plaidWhy(){
+  if(NATIVE&&!srvOn())return '<p class="hint">To connect, sign in to your PaycheckZero server under More. It keeps your Plaid keys, which an app on your phone isn’t allowed to hold.</p><p class="hint">Until then: download a CSV of transactions from your bank or card website and import it here. It works with most banks.</p>';
+  if(srvOn())return '<p class="hint">Your server doesn’t have Plaid keys yet. On the server’s website, open Settings › Bank providers and enter your Plaid client ID and secret. Then come back here and tap Connect a bank.</p>';
+  return '<p class="hint">Plaid only works through a small private server that holds your Plaid keys — a page like this one isn’t allowed to keep them. Once that server exists, this button opens Plaid’s sign-in and your accounts sync here.</p><p class="hint">Until then: download a CSV of transactions from your bank or card website and use “Import bank CSV”. It works with most banks.</p>'}
+const ago=t=>{const s=(Date.now()-new Date(t))/1e3;return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<129600?Math.round(s/3600)+' hours ago':'on '+md(iso(new Date(t)))};
+function plaidBox(){if(!plaidOK())return '';const L=pItems();
+  return `<div class="plaidc">${L.length?`<ul class="list">${L.map(it=>{const on=it.accts.filter(p=>acct(p.acct)).length;
+    const st=it.err==='reconnect'?'<span class="neg">The bank needs you to sign in again</span>':it.err?`<span class="neg">${esc(it.err)}</span>`:!on?'Choose which accounts to bring in':`${on} account${on>1?'s':''} · ${it.last?'synced '+esc(ago(it.last)):'not synced yet'}`;
+    return `<li><button type="button" class="nm" data-act="plaidedit" data-id="${esc(it.id)}"><span>${esc(it.inst)} <span class="pen">Edit</span></span><small>${st}</small></button>${it.err==='reconnect'?`<button class="btn sm pri" data-act="plaidfix" data-id="${esc(it.id)}">Sign in</button>`:'<span></span>'}<span></span></li>`}).join('')}</ul>`:''}
+  <div class="tools" style="margin:10px 0 0"><button class="btn pri" data-act="plaidadd">Connect a bank</button>${L.length?'<button class="btn" data-act="plaidsync">Sync now</button>':''}<span class="lbl">Through Plaid. Your bank password never touches this app.</span></div></div>`}
+const PTYPE=p=>p.kind==='credit'||p.kind==='loan'?'credit':p.kind==='investment'?'retirement':/saving|money market|^cd$|hsa/.test(p.sub||'')?'savings':'checking';
+const PNAME={checking:'checking',savings:'savings',credit:'credit card',retirement:'investment'};
+function defSince(){const t=iso(new Date()),d0=S.hist.length?S.hist[S.hist.length-1].date:S.pc.date;return d0&&d0<t?d0:t}
+function pAcct(a,inst){const ty=PTYPE({kind:a.type,sub:a.subtype}),nm=(a.name||'').toLowerCase(),used=new Set(pItems().flatMap(i=>i.accts.map(p=>p.acct)));
+  const hit=S.accounts.find(x=>!used.has(x.id)&&x.type===ty&&(a.mask&&x.name.includes(a.mask)||x.name.toLowerCase()===nm||(inst&&x.name.toLowerCase().includes(inst.toLowerCase().split(' ')[0])&&ty!=='checking')));
+  return{pid:a.account_id,name:a.name||'Account',mask:a.mask||'',kind:a.type||'',sub:a.subtype||'',bal:a.balances?a.balances.current:null,acct:hit?hit.id:'new'}}
+async function plaidOpen(token){if(NATIVE)return nat('plaidLink',{token});
+  if(!window.Plaid)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=Srv.plaid.link_js;sc.onload=res;sc.onerror=()=>rej(new Error('Plaid didn’t load. Check your internet connection and try again.'));document.head.append(sc)});
+  return new Promise((res,rej)=>{window.Plaid.create({token,onSuccess:(public_token,meta)=>res({public_token,institution:meta&&meta.institution}),onExit:err=>{const e=new Error(err&&(err.display_message||err.error_message)||'');e.exit=true;rej(e)}}).open()})}
+async function plaidConnect(fix){
+  try{setSync('Opening Plaid…');const r=await api('POST','/api/v1/budget/plaid/link-token',{android_package_name:(Srv.info&&Srv.info.packageName)||undefined,item:fix?fix.id:undefined});
+    const res=await plaidOpen(r.data.link_token);
+    if(fix){fix.err='';save();return plaidSync([fix],true)}
+    setSync('Connecting…');const x=(await api('POST','/api/v1/budget/plaid/exchange',{public_token:res.public_token,institution:(res.institution&&res.institution.name)||''})).data;
+    S.plaid=S.plaid||{items:[]};const it={id:x.item.id,inst:x.item.institution,cursor:'',since:defSince(),last:'',err:'',accts:x.accounts.map(a=>pAcct(a,x.item.institution))};
+    S.plaid.items.push(it);if(Srv.plaid)Srv.plaid.items.push(x.item);save();render();setSync('Connected to '+it.inst);mapDlg(it,true)}
+  catch(e){setSync(srvOn()?'Synced':'Saved on this device');if(e.exit&&!e.message)return;note('Plaid didn’t finish',e.message||'Something went wrong. Try again.')}}
+function mapDlg(it,first){const opts=sel=>`<option value="new"${sel==='new'?' selected':''}>Add it as a new account</option><option value="-"${sel==='-'?' selected':''}>Don’t bring it in</option>`+S.accounts.map(a=>`<option value="${esc(a.id)}"${a.id===sel?' selected':''}>${esc(a.name)}</option>`).join('');
+  open(`<form><h3>${first?'Connected: ':''}${esc(it.inst)}</h3><p class="hint">Where should each account’s activity go?</p><div style="display:grid;gap:10px">
+  ${it.accts.map((p,k)=>`<label>${esc(p.name)}${p.mask?' ••'+esc(p.mask):''} · ${esc(PNAME[PTYPE(p)])}<select name="m${k}">${opts(acct(p.acct)?p.acct:p.acct==='new'?'new':'-')}</select></label>`).join('')}
+  <label>Bring in transactions from<input name="since" type="date" required value="${esc(it.since)}"></label>
+  <p class="hint">Anything older is already in your starting balances. A new account starts at the bank’s balance. Bills you already checked off are matched and marked cleared, and pending charges come in once they post.</p></div>
+  ${acts(first?'':'<button type="button" class="btn danger" data-d="unlink">Disconnect</button>',first?'Bring it in':'Save')}</form>`,
+  fd=>{let wider=fd.since<it.since;it.accts.forEach((p,k)=>{const v=fd['m'+k];if(v!==p.acct&&v!=='-')wider=true;p.acct=v});it.since=fd.since;if(wider)it.cursor='';setTimeout(()=>plaidSync([it],true),60)},
+  x=>{if(x==='unlink')setTimeout(()=>open(`<form><h3>Disconnect ${esc(it.inst)}?</h3><p class="hint">New activity stops coming in. Everything already in the app stays.</p>${acts('','Disconnect')}</form>`,
+    ()=>{S.plaid.items=pItems().filter(i=>i!==it);if(Srv.plaid)Srv.plaid.items=Srv.plaid.items.filter(i=>i.id!==it.id);api('DELETE','/api/v1/budget/plaid/items/'+encodeURIComponent(it.id)).catch(()=>{})}),30)})}
+// One connection's pull, merged into S. Removed or changed bank entries are followed too.
+function mergePlaid(id,d){const it=pItems().find(i=>i.id===id);if(!it)return{};const st={n:0,m:0,d:0};
+  for(const a of d.accounts||[]){let p=it.accts.find(x=>x.pid===a.account_id);if(!p){p={...pAcct(a,it.inst),acct:'-'};it.accts.push(p)}p.name=a.name||p.name;p.mask=a.mask||'';p.bal=a.balances?a.balances.current:null}
+  for(const p of it.accts)if(p.acct==='new'){const nm=p.name.toLowerCase().includes(it.inst.toLowerCase())?p.name:it.inst+' '+p.name;p.acct=addAccount({name:nm+(p.mask?' ••'+p.mask:''),type:PTYPE(p),open:0}).id;p.fresh=1}
+  const map={};for(const p of it.accts)if(acct(p.acct))map[p.pid]=p.acct;
+  const pair=new Set(pItems().flatMap(i=>i.accts.map(p=>p.acct)).filter(x=>acct(x)));
+  const K=x=>'plaid:'+x,find=k=>S.tx.find(t=>t.bankKey===k||t.bankKey2===k),nt=x=>(x.merchant_name||x.name||'Bank transaction').trim();
+  for(const x of d.removed||[]){const k=K(x),t=find(k);if(!t)continue;
+    if(t.bankKey2===k)delete t.bankKey2;else if(t.bankKey2){t.bankKey=t.bankKey2;delete t.bankKey2}else if(t.src==='import')S.tx=S.tx.filter(z=>z!==t);else{delete t.bankKey;delete t.bankNote;delete t.bankSide;t.pend=true}}
+  for(const x of d.modified||[]){if(x.pending)continue;const t=find(K(x.transaction_id));if(!t)continue;if(t.src==='import'&&!t.bankKey2){t.date=x.date;t.amt=r2(Math.abs(x.amount));t.note=nt(x)}else t.bankNote=nt(x)}
+  const by={};for(const x of d.added||[]){const a=map[x.account_id];if(x.pending||!a||x.date<it.since)continue;(by[a]=by[a]||[]).push({date:x.date,note:nt(x),out:x.amount>0,amt:r2(Math.abs(x.amount)),key:K(x.transaction_id),pfc:x.personal_finance_category})}
+  for(const[a,L]of Object.entries(by)){const r=bankMerge(a,L.sort((x,y)=>x.date.localeCompare(y.date)),{plaid:1,pair});st.n+=r.n;st.m+=r.m;st.d+=r.d}
+  for(const p of it.accts){const a=acct(p.acct);if(!a||p.bal==null)continue;a.bankBal=r2(a.type==='credit'?-p.bal:p.bal);a.bankAt=iso(new Date());
+    if(p.fresh){a.open=r2(a.bankBal-(balC(a.id)-(+a.open||0)));delete p.fresh}}
+  return st}
+let plaidBusy=false;
+async function plaidSync(items,loud){if(plaidBusy||!plaidOK())return;plaidBusy=true;setSync('Checking your banks…');const tot={n:0,m:0,d:0},errs=[];
+  for(const id of items.map(i=>i.id)){const it=()=>pItems().find(i=>i.id===id);if(!it())continue;
+    try{const r=await api('POST','/api/v1/budget/plaid/items/'+encodeURIComponent(id)+'/sync',{cursor:it().cursor||undefined});const s=mergePlaid(id,r.data);for(const k in tot)tot[k]+=s[k]||0;
+      const x=it();if(x){x.cursor=r.data.next_cursor||'';x.last=new Date().toISOString();x.err=''}}
+    catch(e){const x=it();if(x)x.err=e.reconnect?'reconnect':(e.message||'Didn’t sync');errs.push((x?x.inst:'A bank')+(e.reconnect?' needs you to sign in again':': '+(e.message||'didn’t sync')))}}
+  plaidBusy=false;spM=null;
+  if(loud)importMsg=`${tot.n} new · ${tot.m} matched to entries you already had (now marked cleared) · ${tot.d} already in the app`+(errs.length?'. Not synced: '+errs.join('; '):'');
+  commit();setSync(errs.length&&!loud?errs[0]:tot.n||tot.m?tot.n+' new, '+tot.m+' matched':'Synced')}
+// Opening the app checks banks not synced in the last 4 hours.
+function autoBank(){if(!plaidOK())return;const due=pItems().filter(it=>it.err!=='reconnect'&&it.accts.some(p=>acct(p.acct))&&(!it.last||Date.now()-new Date(it.last)>4*3600e3));if(due.length)plaidSync(due,false)}
+async function loadPlaid(){if(!srvOn())return;
+  try{const d=(await api('GET','/api/v1/budget/plaid')).data;Srv.plaid=d;S.plaid=S.plaid||{items:[]};const ids=new Set(d.items.map(i=>i.id)),n0=S.plaid.items.length;
+    S.plaid.items=S.plaid.items.filter(i=>ids.has(i.id));let ch=n0!==S.plaid.items.length;
+    for(const i of d.items)if(!S.plaid.items.some(x=>x.id===i.id)){S.plaid.items.push({id:i.id,inst:i.institution,cursor:'',since:defSince(),last:'',err:'',accts:[]});ch=true}
+    if(ch)save();render()}catch(e){Srv.plaid=null}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,it=pItems().find(i=>i.id===b.dataset.id);
+  if(a==='plaidadd')plaidConnect();else if(a==='plaidsync')plaidSync(pItems(),true);else if(a==='plaidedit'&&it){if(it.accts.length)mapDlg(it,false);else api('GET','/api/v1/budget/plaid/items/'+encodeURIComponent(it.id)+'/accounts').then(r=>{it.accts=r.data.accounts.map(x=>pAcct(x,it.inst));mapDlg(it,true)}).catch(er=>note('Couldn’t reach the bank',er.message))}
+  else if(a==='plaidfix'&&it)plaidConnect(it);else if(a==='srvsync')pullState().then(loadPlaid).then(()=>plaidSync(pItems().filter(i=>i.err!=='reconnect'),false));else if(a==='srvout')srvSignOut()});
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT'||b.tagName==='INPUT')return;const a=b.dataset.act,id=b.dataset.id,line=S.pc.lines.find(l=>l.id===id);
@@ -708,7 +859,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='deltx'){const t=S.tx.find(t=>t.id===id);if(t){S.tx=S.tx.filter(x=>x!==t);if(t.src&&t.src.startsWith('line:')){const l=S.pc.lines.find(l=>t.src.endsWith(':'+l.id));if(l)l.paid=false}if(t.src==='pay:'+S.pc.id)S.pc.deposited=false;commit()}}
   else if(a==='addcat'){S.cats.push({id:uid(),name:'New category',color:PAL[S.cats.length%PAL.length]});commit()}
   else if(a==='delcat'){if(S.cats.length>1){S.cats=S.cats.filter(c=>c.id!==id);commit()}}
-  else if(a==='plaid')open(`<form><h3>Connect with Plaid</h3><p>Plaid links your bank, savings and credit card so balances and transactions fill in by themselves.</p><p class="hint">Plaid only works through a small private server that holds your Plaid keys — a page like this one isn’t allowed to keep them. Once that server exists, this button opens Plaid’s sign-in and your accounts sync here.</p><p class="hint">Until then: download a CSV of transactions from your bank or card website and use “Import bank CSV”. It works with most banks.</p>${acts('','Got it')}</form>`,()=>{});
+  else if(a==='plaid')open(`<form><h3>Connect with Plaid</h3><p>Plaid links your bank, savings and credit card so balances and transactions fill in by themselves.</p>${plaidWhy()}<p class="hint">Until then: download a CSV of transactions from your bank or card website and use “Import bank CSV”. It works with most banks.</p>${acts('','Got it')}</form>`,()=>{});
 });
 document.addEventListener('change',e=>{const t=e.target,a=t.dataset.act;
   if(a==='chcat'){const x=S.tx.find(x=>x.id===t.dataset.id);if(x){const[c,sb]=t.value.split('||');x.cat=c;x.sub=sb||'';commit()}}
@@ -719,7 +870,7 @@ document.addEventListener('change',e=>{const t=e.target,a=t.dataset.act;
   else if(a==='csv'&&t.files[0]){const r=new FileReader();r.onload=()=>importCSV(String(r.result));r.readAsText(t.files[0])}
   else if(t.closest('[data-form=sched]')){S.schedule=t.value;commit()}
 });
-document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const fd=Object.fromEntries(new FormData(f)),k=f.dataset.form;for(const el of f.querySelectorAll('input[data-money][name]'))fd[el.name]=el.value.trim()===''?'':String(numIn(el.value));if(!resolveNewAccts(f,fd))return;if(['charge','purchase','paycard','transfer'].includes(k)&&!(+fd.amt>0)){const el=f.querySelector('[name=amt]');if(el){el.focus();el.placeholder='Enter an amount'}return}
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const fd=Object.fromEntries(new FormData(f)),k=f.dataset.form;if(k==='srvin')return srvSignIn(fd,f);for(const el of f.querySelectorAll('input[data-money][name]'))fd[el.name]=el.value.trim()===''?'':String(numIn(el.value));if(!resolveNewAccts(f,fd))return;if(['charge','purchase','paycard','transfer'].includes(k)&&!(+fd.amt>0)){const el=f.querySelector('[name=amt]');if(el){el.focus();el.placeholder='Enter an amount'}return}
   if(k==='charge'||k==='purchase'){const c=pickCat(fd.cat,fd.note);S.tx.push({id:uid(),date:fd.date||iso(new Date()),from:k==='charge'?f.dataset.acct:fd.from,to:'',amt:r2(fd.amt),note:fd.note.trim(),src:'charge',cat:c.cat,sub:c.sub})}
   else if(k==='paycard')S.tx.push({id:uid(),date:iso(new Date()),from:fd.from,to:f.dataset.acct,amt:r2(fd.amt),note:'Card payment',src:'manual',cat:'debt'});
   else if(k==='transfer'){if(fd.from===fd.to)return;S.tx.push({id:uid(),date:fd.date||iso(new Date()),from:fd.from,to:fd.to,amt:r2(fd.amt),note:fd.note.trim()||'Transfer',src:'manual',cat:''})}
@@ -757,6 +908,8 @@ document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.close
 addEventListener('hashchange',render);
 if(!S||!S.pc)S=seed();
 render();
+(async()=>{if(NATIVE){try{Srv.info=await nat('info')}catch(_){}}if(!srvOn())return;setSync('Syncing…');render();await pullState();await loadPlaid();autoBank();
+  let last=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&srvOn()&&Date.now()-last>15e3){last=Date.now();pullState().then(loadPlaid).then(autoBank)}})})();
 }
 </script>
 </body>
