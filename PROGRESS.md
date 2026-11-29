@@ -226,3 +226,18 @@ cd e2e && npm run test:update   # refresh visual baselines
 
 - Real-device pass on iOS Safari and Android Chrome (release gate §13.10).
 - Optional: CI workflow running `make test` (Postgres/MariaDB services).
+
+## Paycheck Budget app: Android + Plaid + sync (2026-11-29)
+
+Owner request: build the Paycheck Budget handoff (`budget-app/index.html`, a single-page app that was a Claude artifact) as a native Android app, with Plaid bank connections.
+
+- **Approach:** a Kotlin shell around the unchanged page keeps the screens, wording and behaviour identical, as the handoff asked. Native code adds the server sign-in, Plaid's Link SDK (6.4.0), the CSV file picker and links that open in the browser. The page reaches native code only through `PBNative`, a WebMessageListener limited to the app's asset origin. Native code can call only `/api/v1/budget/*`.
+- **Backend:** reuses this server rather than a new one. `web/src/budget.rs` adds the state and Plaid endpoints; schema v9 adds `budget_docs`, `budget_doc_chunks` (8,000-character chunks, portable across all three engines) and `budget_plaid_items` (access tokens sealed with the data key).
+- **Sync cursor:** the client owns it. It is saved in the budget JSON only after a merge, so a failed merge is pulled again rather than lost.
+- **Merge rules:** CSV import and Plaid share `bankMerge`. CSV behaviour is unchanged, except that a transfer can now be matched once from each side. Plaid-only additions: twins already imported from CSV are recognised, the two sides of a card payment pair into one transfer, Plaid categories are used when the app's own rules find nothing, and new accounts open at the bank balance.
+- **Conflicts:** most recent `S.at` wins, as with the old Claude storage. A device with its own data asks which copy to keep on its first sign-in.
+- **Tests:**
+  - `web/tests/budget.rs` (HTTP, fake Plaid) and storage tests: pass.
+  - Playwright scripts run by hand against a test-mode server cover the `/budget` page, the Android message protocol (a stand-in `PBNative`) and the standalone-file CSV regression. They are not part of `e2e/` yet.
+  - The APK builds and lints with 0 errors.
+- **Not yet verified:** not run on a device or emulator (no KVM here), and not run against Plaid's sandbox with real keys.

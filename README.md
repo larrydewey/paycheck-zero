@@ -183,6 +183,21 @@ Saving checks the keys with Plaid. Changes take effect immediately, with no rest
 
 Secrets are never shown again after saving. They, and bank access tokens, are stored encrypted with the data key.
 
+## Paycheck Budget app (Android, and `/budget`)
+
+`budget-app/index.html` is the Paycheck Budget app: a paper-ledger paycheck planner that keeps its
+whole budget in one JSON object. The server gives it three things:
+
+- **Sync** between devices: `GET`/`PUT /api/v1/budget/state`, versioned; a stale write gets `409`
+  with the newer copy.
+- **Plaid**: link tokens, public-token exchange, `/transactions/sync` and item removal, under
+  `/api/v1/budget/plaid/…`. The Plaid secret and bank access tokens stay on the server, encrypted.
+- **A page for your computer** at `/budget`, served behind the normal sign-in.
+
+The Android app in [`android/`](./android/README.md) bundles the same page, adds a server sign-in
+(tokens in the Android Keystore) and Plaid's native Link SDK. See its README for building,
+signing and the Plaid dashboard setting it needs (allowed Android package name).
+
 ## Architecture
 
 | Crate / dir | Role |
@@ -190,6 +205,8 @@ Secrets are never shown again after saving. They, and bank access tokens, are st
 | `core/`     | Pure Rust domain: `Month` aggregate, invariants, Safe-to-Spend, recurrence, variance, month copy, currency conversion, reports, suggestions. No web/DB dependencies. |
 | `storage/`  | sqlx (`Any`) adapter for SQLite, PostgreSQL and MariaDB. Portable schema + migrations, diff-based saves with optimistic versioning. |
 | `web/`      | Axum server: Datastar UI (HTML + SSE patches), REST API at `/api/v1`, JWT auth, CSV/JSON export, offline sync, PWA (manifest + service worker). |
+| `budget-app/` | The Paycheck Budget page (served at `/budget`, bundled into the Android app). |
+| `android/`  | Native Android app: WebView shell, Keystore sign-in, Plaid Link SDK. |
 | `e2e/`      | Playwright suite (Chromium, Firefox, mobile Safari, mobile Chrome) with axe accessibility checks and visual baselines. |
 
 Money is integer cents everywhere except the UI boundary, where it is shown and typed as dollars and cents.
