@@ -28,6 +28,7 @@ pub fn routes() -> Router<Shared> {
         .route("/plaid/item/public_token/exchange", post(fake_plaid::exchange))
         .route("/plaid/accounts/get", post(fake_plaid::accounts))
         .route("/plaid/transactions/sync", post(fake_plaid::sync))
+        .route("/plaid/item/remove", post(fake_plaid::remove))
 }
 
 /// A stand-in for SimpleFIN Bridge (claim + accounts).
@@ -137,6 +138,13 @@ mod fake_plaid {
     fn tx(id: &str, acct: &str, amount: f64, date: &str, merchant: &str, pending: bool) -> Value {
         json!({ "transaction_id": id, "account_id": acct, "amount": amount, "date": date,
                 "name": merchant.to_uppercase(), "merchant_name": merchant, "pending": pending })
+    }
+
+    pub async fn remove(Json(b): Json<Value>) -> Response {
+        if let Err(r) = item_ok(&b) {
+            return r;
+        }
+        Json(json!({ "request_id": "rm" })).into_response()
     }
 
     pub async fn sync(Json(b): Json<Value>) -> Response {

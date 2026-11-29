@@ -373,7 +373,7 @@ impl Plaid {
         Plaid { http: reqwest::Client::builder().timeout(std::time::Duration::from_secs(60)).build().unwrap_or_default(), cfg: cfg.clone() }
     }
 
-    async fn post<T: serde::de::DeserializeOwned>(&self, path: &str, mut body: serde_json::Value) -> Result<T, ProviderError> {
+    pub(crate) async fn post<T: serde::de::DeserializeOwned>(&self, path: &str, mut body: serde_json::Value) -> Result<T, ProviderError> {
         body["client_id"] = self.cfg.client_id.clone().into();
         body["secret"] = self.cfg.secret.clone().into();
         let resp = self.http.post(format!("{}{path}", self.cfg.api.trim_end_matches('/'))).json(&body).send().await?;
