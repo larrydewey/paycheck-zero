@@ -5,6 +5,10 @@ use paycheckzero_web::bank::{SavedPlaid, SavedProviders};
 use paycheckzero_web::config::Config;
 use serde_json::{json, Value};
 
+/// Each test points PZ_PLAID_API (process-wide) at its own server, so they
+/// take turns rather than reach each other's server after it stops.
+static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 struct Srv {
     base: String,
     http: reqwest::Client,
@@ -52,6 +56,7 @@ async fn register(s: &Srv) -> String {
 
 #[tokio::test]
 async fn budget_state_syncs_with_versions_and_plaid_round_trip() {
+    let _turn = SERIAL.lock().await;
     let s = Srv::start().await;
 
     // Nothing works signed out, and cookies alone need the extra header.
@@ -109,6 +114,7 @@ async fn budget_state_syncs_with_versions_and_plaid_round_trip() {
 
 #[tokio::test]
 async fn page_needs_a_session_and_cookie_calls_need_the_header() {
+    let _turn = SERIAL.lock().await;
     let s = Srv::start().await;
     let r = s.http.get(format!("{}/budget", s.base)).send().await.unwrap();
     assert_eq!(r.status().as_u16(), 303, "signed out: off to the login page");

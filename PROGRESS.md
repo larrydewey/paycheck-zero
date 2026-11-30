@@ -241,3 +241,29 @@ Owner request: build the Paycheck Budget handoff (`budget-app/index.html`, a sin
   - Playwright scripts run by hand against a test-mode server cover the `/budget` page, the Android message protocol (a stand-in `PBNative`) and the standalone-file CSV regression. They are not part of `e2e/` yet.
   - The APK builds and lints with 0 errors.
 - **Not yet verified:** not run on a device or emulator (no KVM here), and not run against Plaid's sandbox with real keys.
+
+## Paycheck Budget: simpler, one list (2026-11-30)
+
+Owner feedback: paycheck, accounts and budget felt redundant and out of step. The app should be simple enough for a 70-year-old to learn. Owner's choices:
+
+- One bill list.
+- Cards as a simple balance.
+- No 50/30/20 check.
+- Designed for someone who isn't techy.
+
+What changed in `budget-app/index.html` (data model v3; the money math, bank matching, sync and Plaid code are unchanged):
+
+- **One list of bills** (`S.bills`) on a new Bills tab. Every paycheck fills itself from it. Editing a bill updates this paycheck's unpaid line, and deleting one removes it. Editing a line on the paycheck asks "Just this paycheck" or "Every time".
+- **Old Plan list merged on first load.** Items with an amount whose name isn't already a bill are added and start with the next paycheck; a one-time notice says so. Monthly items without a due date become "first paycheck of the month". The old list is kept in `S.planOld`.
+- **Four tabs** (Paycheck, Bills, Money, Spending) and an **Add** button in the tab bar for spent / got / moved money, paying a card and new bills. Settings sit behind a labelled header button; Start over moved there from the header.
+- **One number per screen:**
+  - Paycheck: "Left to spend until your next payday".
+  - Money: what's in the bank and what's owed on cards; each account shows one balance and what is still waiting for the bank.
+  - Card pages: what you owe, with a Pay button.
+- **Plain screens:**
+  - Guided three-step first-time setup.
+  - Text size setting (Normal, Large, Extra large).
+  - Large tap targets and plain wording.
+  - Amounts stack under names on narrow screens.
+- **Removed:** the Card tab's charge countdown, 50/30/20, drag reordering, by-category view, inline editing, search boxes, subcategory splits, the balance and 6-month charts, and the hold-to-start-over header button.
+- **Tests:** Playwright scripts cover setup, bill/paycheck sync, Money, Add, Spending, Settings, the Plan merge, Plaid and sync on `/budget`, the Android message path, and offline CSV import. They are run by hand and are not in `e2e/` yet.

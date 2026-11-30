@@ -27,7 +27,7 @@ connections through Plaid and a budget that stays in sync between your phone and
 - **The Plaid secret never reaches the phone.** The server creates link tokens, exchanges the
   public token and keeps the bank access token encrypted. The phone only sees a short-lived link
   token and the one-time public token.
-- **Sync:** sign in under **More › Sync and bank connections** with the email and password of your
+- **Sync:** sign in under **Settings › Sync and bank connections** (or tap **I already use this on another phone or computer** on the welcome screen) with the email and password of your
   PaycheckZero server. The budget is saved there with a version number and pulled again each time
   you open the app. If two devices change it at once, the most recent change wins (as it did when
   the budget was saved in your Claude account). The first time a device with its own budget signs
@@ -43,7 +43,7 @@ connections through Plaid and a budget that stays in sync between your phone and
    `io.github.larrydewey.paycheckbudget`. For the debug build, also add
    `io.github.larrydewey.paycheckbudget.debug`. Plaid needs this for banks that sign you in
    through their own app or website (OAuth), such as Capital One, Citi and Schwab.
-3. **In the app**, open **Accounts › Bring in your bank activity › Connect a bank**. After you sign
+3. **In the app**, open **Money › Bring in your bank activity › Connect a bank**. After you sign
    in to the bank, choose where each of its accounts goes: one of your existing accounts, a new
    account, or "Don't bring it in". Also choose the date to bring transactions in from.
 
@@ -57,7 +57,7 @@ What a sync does (the same rules as CSV import):
   count as spending.
 - Leaves pending charges out until they post.
 - Follows Plaid when it changes or removes a transaction.
-- Puts the bank's balance next to **Check against my bank** in each account's register.
+- Shows each account's bank balance on its page, and says whether the app agrees.
 - Starts a new account at the bank's own balance.
 
 Banks sync by themselves when you open the app, if their last sync was more than 4 hours ago, and
