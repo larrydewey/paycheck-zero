@@ -89,7 +89,8 @@ main{max-width:56rem;margin:0 auto;padding-block:.9rem 3rem;padding-left:max(1re
 .ok{color:var(--good);font-weight:700;text-align:center}
 .items{background:var(--paper);border-bottom:1px solid var(--rule)}
 .items .row{min-height:2.1rem;border-bottom:1px dashed var(--rule);font-size:.93rem;color:var(--pencil);cursor:pointer}
-.items .row:last-child{border-bottom:0}.items .desc{font-weight:400;padding-left:1.1rem}
+.items .row:last-child{border-bottom:0}
+.items.opened .row{background:var(--card);color:inherit;font-size:1rem;cursor:grab;min-height:2.7rem}.items .desc{font-weight:400;padding-left:1.1rem}
 .pen{color:var(--good);font-family:var(--body);font-size:.85rem}
 .addline{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:none;color:var(--good);font:600 .93rem var(--body);padding:.6rem .7rem .6rem calc(var(--c1) + .5rem);cursor:pointer}
 .check{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;align-items:center;padding:.6rem .8rem;margin:-.4rem 0 .8rem;background:var(--card);border:1.5px solid var(--rule-strong);border-radius:.4rem}
@@ -475,6 +476,10 @@ function refresh(){const c=payOn(today());for(const[p,sh]of Object.entries(S.she
 function txIdx(){return memo('tx',()=>{const by={},per={};for(const t of S.tx){if(t.line)(by[t.line]=by[t.line]||[]).push(t);if(t.date){const p=payOn(t.date);(per[p]=per[p]||[]).push(t)}}return{by,per}})}
 const linked=l=>txIdx().by[l.id]||[];
 const payIds=()=>memo('payids',()=>new Set(Object.values(S.sheets||{}).map(x=>x.payTx).filter(Boolean)));
+function unpay(l){l.done=false;delete l.actual;for(const t of S.tx)if(t.line===l.id)delete t.line;MEMO={}}
+// Un-check a line; when the bank's transaction is on it, say where that goes first.
+function askUnpay(l,after){const L=linked(l);if(!L.length){unpay(l);return after()}
+  open(`<form><h3>Mark “${esc(l.name)}” as not paid?</h3><p>${L.length===1?'It came from your bank on '+esc(md(L[0].date))+'.':'Its '+L.length+' transactions came from your bank.'} ${L.length===1?'It moves':'They move'} to “Not planned”, where you can put ${L.length===1?'it':'them'} on another line.</p>${acts('','Mark not paid')}</form>`,()=>{unpay(l)})}
 const paidOf=l=>l.actual!=null||!!l.done||linked(l).length>0;
 function actOf(l){if(l.actual!=null)return r2(l.actual);const L=linked(l);if(L.length)return r2(L.reduce((s,t)=>s+t.amt,0));return l.done?r2(l.plan):0}
 const inPeriod=p=>(txIdx().per[p]||[]);
@@ -581,13 +586,13 @@ function lineDlg(p,l,fromAcc){const isNew=!l,sh=ensure(p),b=l&&l.bill&&S.bills.f
   <details class="more"${l.to?' open':''}><summary>Is this a payment to one of your cards or goals?</summary><label>It goes to<select name="to">${acctOptions(l.to,['credit','goal','savings'],'No, it’s paid to someone')}</select></label></details>
   ${b?`<fieldset class="choice"><legend>Make this change for</legend><label class="ck"><input type="radio" name="scope" value="once" checked>Just this paycheck</label><label class="ck"><input type="radio" name="scope" value="all">Every time (changes “${esc(b.name)}” on your bill list)</label></fieldset>`
     :isNew?'<label class="ck"><input type="checkbox" name="keep">Put it on my bill list, so it comes back every paycheck</label>':''}</div>
-  ${acts(isNew?'':'<button type="button" class="btn danger" data-d="del">Take off this paycheck</button>',isNew?'Add':'Save')}</form>`,
+  ${acts(isNew?'':(paidOf(l)?'<button type="button" class="btn" data-d="unpay">Mark as not paid</button>':'')+'<button type="button" class="btn danger" data-d="del">Take off this paycheck</button>',isNew?'Add':'Save')}</form>`,
   fd=>{const v=r2(fd.plan);if(fd.to&&fd.to===fd.from){alertIn('“Paid from” and “It goes to” can’t be the same.');return false}
     const x={name:fd.name.trim(),plan:v,date:fd.date||p,from:fd.from,to:fd.to||''};
     if(isNew){const n={id:uid(),...x};if(fd.keep){const nb={id:uid(),name:x.name,amt:v,pct:0,repeat:'paycheck',freq:'every',due:'',from:x.from,to:x.to,auto:false,kind:'bill'};S.bills.push(nb);n.bill=nb.id}
       const i=sh.lines.findIndex(z=>z.date>x.date);sh.lines.splice(i<0?sh.lines.length:i,0,n);return}
     Object.assign(l,x,{edited:true});if(b&&fd.scope==='all'){Object.assign(b,{name:x.name,amt:v,pct:0,from:x.from,to:x.to});refresh()}},
-  x=>{if(x==='del'){sh.lines=sh.lines.filter(z=>z!==l);for(const t of S.tx)if(t.line===l.id)delete t.line}})}
+  x=>{if(x==='unpay'){dlg.close();askUnpay(l,commit);return false}if(x==='del'){sh.lines=sh.lines.filter(z=>z!==l);for(const t of S.tx)if(t.line===l.id)delete t.line}})}
 function goalDlg(g,preset){const isNew=!g;g=g||{name:'',goal:'',per:'',open:0,...(preset||{})};
   open(`<form><h3>${isNew?'Add a goal':esc(g.name)}</h3><div class="fields">
   <label>Name<input name="name" required value="${esc(g.name)}" placeholder="Christmas"${g.yearly?' readonly':''}></label>
@@ -651,7 +656,7 @@ function vPaycheck(){const p=curP,sh=ensure(p),plan=mode==='plan',C=chkCalc(p,pl
   for(const l of rows){if(!plan&&!S.drag&&paidOf(l)&&Math.abs(actOf(l)-l.plan)<.005)folded.push(l);else rest.push(l)}
   if(folded.length){const tot=r2(folded.reduce((s,l)=>s+actOf(l),0));left=r2(left-tot);const k='fold'+p;
     h+=`<div class="row folded" role="button" tabindex="0" data-act="show" data-id="${k}"><span class="ok">✓</span><span class="desc">${folded.length} paid as planned <span class="more">${show[k]?'hide':'show'}</span></span><span class="n">${N(tot)}</span><span class="n left">${D(left)}</span></div>`;
-    if(show[k])h+=`<div class="items">${folded.map(l=>`<button type="button" class="row item" data-act="editline" data-id="${esc(l.id)}" data-p="${esc(p)}"><span></span><span class="desc">${esc(l.name)}${l.date?' · '+esc(md(l.date)):''}</span><span class="n">${N(actOf(l))}</span><span></span></button>`).join('')}</div>`}
+    if(show[k]){let run=r2(left+tot);h+=`<div class="items opened">${folded.map(l=>{run=r2(run-actOf(l));return lineRow(l,run,SK,false,{p})}).join('')}</div>`}}
   for(const l of rest){left=r2(left-C.val(l));h+=lineRow(l,left,SK,plan,{p,each:l.bill&&isPayRep(S.bills.find(b=>b.id===l.bill)||{})&&!(S.bills.find(b=>b.id===l.bill)||{}).pct})}
   if(!plan){const out=r2(C.unOut.reduce((s,t)=>s+t.amt,0)),inn=r2(C.unIn.reduce((s,t)=>s+t.amt,0));
     if(inn){left=r2(left+inn);h+=`<div class="row"><span></span><span class="desc">Other money in<button class="more" type="button" data-act="show" data-id="in${p}">${show['in'+p]?'hide':'show'} ${C.unIn.length}</button></span><span class="n in">+${N(inn)}</span><span class="n left">${D(left)}</span></div>`;if(show['in'+p])h+=items(C.unIn)}
@@ -808,7 +813,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     mode:()=>{mode=b.dataset.v;try{localStorage.setItem(MODE_KEY,mode)}catch(_){}render()},
     prev:()=>{curP=step(curP,-1);render()},next:()=>{curP=step(curP,1);render()},
     gothelp:()=>{S.seenHelp=true;commit()},
-    tick:()=>{const l=lineOf(p,id);if(!l)return;if(paidOf(l)){l.done=false;delete l.actual;for(const t of S.tx)if(t.line===l.id)delete t.line}else l.done=true;commit()},
+    tick:()=>{const l=lineOf(p,id);if(!l)return;if(paidOf(l))askUnpay(l,commit);else{l.done=true;commit()}},
     paygot:()=>{const sh=sheetOf(p);if(sh.payTx){const t=S.tx.find(x=>x.id===sh.payTx);delete sh.payTx;sh.payGot=false}else sh.payGot=!sh.payGot;commit()},
     show:()=>{show[id]=!show[id];render()},
     tx:()=>{const t=S.tx.find(x=>x.id===id);if(t)txDlg(t)},
