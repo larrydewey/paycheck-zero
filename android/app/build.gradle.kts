@@ -1,5 +1,10 @@
 import java.util.Properties
 
+// Every commit makes a higher version, so a new APK always installs as an update.
+val commitCount: Int = runCatching {
+    providers.exec { commandLine("git", "rev-list", "--count", "HEAD") }.standardOutput.asText.get().trim().toInt()
+}.getOrDefault(1)
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -46,8 +51,8 @@ android {
         applicationId = "io.github.larrydewey.paycheckbudget"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = commitCount
+        versionName = "1.0.$commitCount"
     }
 
     signingConfigs {

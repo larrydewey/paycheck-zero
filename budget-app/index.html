@@ -440,6 +440,7 @@ const howto=()=>`<details class="howto"><summary>How to download from your banks
 // Pages: 1 My bills (the list, divided down to a paycheck), 2 Paycheck (the checking sheet), 3 Cards (one sheet per card),
 // 4 Goals. A sheet is saved per payday. It is built from the bill list and the goals, then kept: lines can be moved,
 // typed over, and ticked. Bank transactions land on the line they belong to; the rest is "Not planned".
+const PAGE_VERSION='2026.11.30-4';
 const PER={weekly:52,biweekly:26,semimonthly:24,monthly:12};
 const today=()=>iso(new Date());
 const chk=()=>acct(S.payAcct)||S.accounts.find(a=>a.type==='checking');
@@ -716,7 +717,8 @@ function vSettings(){let sz='m';try{sz=localStorage.getItem(SIZE_KEY)||'m'}catch
   <details class="more"><summary>Bring in a file from your bank (CSV)</summary><p class="hint">Download a CSV of transactions from your bank’s website, then choose it here. Anything already in the app is skipped; each purchase lands on its line.</p><label class="btn">Choose a file<input type="file" accept=".csv,text/csv" data-act="csv" hidden></label>${howto()}</details></section>
   ${vConn()}
   ${SAME?'<section class="card"><h3>Classic screens</h3><p class="hint">The earlier PaycheckZero screens are still here for now. They keep their own, separate budget.</p><a class="btn" href="/classic">Open the classic screens</a></section>':''}
-  <section class="card"><h3>Start over</h3><p class="hint">Erase everything and set up again from the beginning.</p><button class="btn danger" type="button" data-act="startover">Start over…</button></section>`}
+  <section class="card"><h3>Start over</h3><p class="hint">Erase everything and set up again from the beginning.</p><button class="btn danger" type="button" data-act="startover">Start over…</button></section>
+  <p class="hint" style="text-align:center">Paycheck Budget ${NATIVE&&Srv.info&&Srv.info.version?'app version '+esc(Srv.info.version):'page version '+PAGE_VERSION}</p>`}
 
 /* ---------- first time ---------- */
 const SUG={tithe:['Tithing','10%','paycheck'],home:['Rent or mortgage','','monthly'],power:['Power','','monthly'],heat:['Natural gas (heat)','','monthly'],water:['Water & trash','','monthly'],phone:['Phone','','monthly'],net:['Internet','','monthly'],car:['Car payment','','monthly'],carins:['Car insurance','','monthly'],food:['Groceries','','paycheck'],gas:['Gas for the car','','paycheck'],netflix:['Netflix','','monthly',1],reg:['Car registration','','yearly']};

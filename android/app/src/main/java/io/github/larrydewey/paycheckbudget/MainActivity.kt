@@ -176,7 +176,13 @@ class MainActivity : ComponentActivity() {
         })
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
-        if (web.url == null) web.loadUrl(START)
+        // After an update, drop anything the WebView cached from the old version.
+        val prefs = getSharedPreferences("app", MODE_PRIVATE)
+        if (prefs.getInt("version", -1) != BuildConfig.VERSION_CODE) {
+            web.clearCache(true)
+            prefs.edit().putInt("version", BuildConfig.VERSION_CODE).apply()
+        }
+        if (web.url == null) web.loadUrl("$START?v=${BuildConfig.VERSION_CODE}")
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
