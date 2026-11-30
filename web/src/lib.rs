@@ -3,6 +3,7 @@
 
 pub mod api;
 pub mod bank;
+pub mod budget;
 pub mod auth;
 pub mod config;
 pub mod error;
@@ -176,6 +177,7 @@ pub fn app(state: Shared) -> Router {
     let mut router = Router::new()
         .merge(static_routes())
         .merge(ui::routes(state.clone()))
+        .merge(budget::routes(state.clone()))
         .nest("/api/v1", api::routes().layer(middleware::from_fn_with_state(state.clone(), live::notify_api)))
         .route("/healthz", get(|| async { "ok" }));
     if state.cfg.test_mode {

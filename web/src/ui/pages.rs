@@ -138,6 +138,16 @@ async fn month_page(st: &Shared, user: &UserRecord, mid: &Id, view: View, active
 pub struct AuthQuery {
     #[serde(default)]
     error: Option<String>,
+    /// Where to go after signing in (a path on this server).
+    #[serde(default)]
+    next: Option<String>,
+}
+
+/// A path on this server that is safe to send someone to after sign-in.
+#[must_use]
+pub fn safe_next(next: &str) -> Option<&str> {
+    let n = next.trim();
+    (n.starts_with('/') && !n.starts_with("//") && !n.contains('\\') && !n.contains("://") && n.len() <= 300).then_some(n)
 }
 
 fn auth_query_error(q: &AuthQuery) -> Option<String> {
@@ -152,7 +162,7 @@ fn auth_query_error(q: &AuthQuery) -> Option<String> {
 
 pub async fn login_page(State(st): State<Shared>, headers: HeaderMap, Query(q): Query<AuthQuery>) -> Page {
     if crate::auth::session_user(&st, &headers).await.is_some() {
-        return Ok(Redirect::to("/").into_response());
+        return Ok(Redirect::to(q.next.as_deref().and_then(safe_next).unwrap_or("/")).into_response());
     }
     let open = st.registration_open().await?;
     Ok(layout(None, &t("auth.login_title"), None, None, Some(html! {
@@ -164,6 +174,7 @@ pub async fn login_page(State(st): State<Shared>, headers: HeaderMap, Query(q): 
                 input id="email" name="email" type="email" autocomplete="email" required;
                 label for="password" { (t("auth.password")) }
                 input id="password" name="password" type="password" autocomplete="current-password" required;
+                @if let Some(n) = q.next.as_deref().and_then(safe_next) { input type="hidden" name="next" value=(n); }
                 div id="auth-error" {
                     @if let Some(e) = auth_query_error(&q) { div class="field-error" role="alert" { (e) } }
                 }
@@ -214,6 +225,11 @@ pub async fn offline_page() -> Markup {
 // ----------------------------------------------------------------------
 // Entry points
 // ----------------------------------------------------------------------
+
+/// The front door: the Paycheck Budget app.
+pub async fn front_door() -> Response {
+    Redirect::to("/budget").into_response()
+}
 
 pub async fn home(State(st): State<Shared>, Extension(user): Extension<AuthUser>) -> Page {
     let user = user.0;

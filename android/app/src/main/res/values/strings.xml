@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Paycheck Budget</string>
+    <string name="old_webview">Please update Android System WebView from the Play Store. This phone\'s version can\'t sync or connect banks.</string>
+</resources>

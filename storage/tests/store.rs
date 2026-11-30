@@ -216,3 +216,35 @@ async fn storage_behaviour() {
     s.reset().await.unwrap();
     assert_eq!(s.count_users().await.unwrap(), 0);
 }
+
+#[tokio::test]
+async fn budget_docs_round_trip_in_chunks_with_versions() {
+    let s = store().await;
+    let u = s.create_user("doc@example.com", "h", "UTC", "USD").await.unwrap();
+    assert!(s.budget_doc(&u.id, "state").await.unwrap().is_none());
+    // Longer than one chunk, with characters outside ASCII.
+    let big = format!("{{\"note\":\"{}\"}}", "Sam’s Club — ✓ ".repeat(1500));
+    let v1 = s.save_budget_doc(&u.id, "state", 0, &big).await.unwrap();
+    assert_eq!(v1, 1);
+    let got = s.budget_doc(&u.id, "state").await.unwrap().unwrap();
+    assert_eq!((got.version, got.data.as_str()), (1, big.as_str()));
+    // A second "first save" and a stale base both conflict.
+    assert!(matches!(s.save_budget_doc(&u.id, "state", 0, "{}").await, Err(StorageError::Conflict)));
+    assert_eq!(s.save_budget_doc(&u.id, "state", 1, "{\"a\":1}").await.unwrap(), 2);
+    assert!(matches!(s.save_budget_doc(&u.id, "state", 1, "{}").await, Err(StorageError::Conflict)));
+    let got = s.budget_doc(&u.id, "state").await.unwrap().unwrap();
+    assert_eq!((got.version, got.data.as_str()), (2, "{\"a\":1}"));
+}
+
+#[tokio::test]
+async fn budget_plaid_items_belong_to_their_user() {
+    let s = store().await;
+    let a = s.create_user("a@example.com", "h", "UTC", "USD").await.unwrap();
+    let b = s.create_user("b@example.com", "h", "UTC", "USD").await.unwrap();
+    let item = s.add_budget_plaid_item(&a.id, "item_1", "Ally", "sealed").await.unwrap();
+    assert_eq!(s.budget_plaid_items(&a.id).await.unwrap(), vec![item.clone()]);
+    assert!(s.budget_plaid_items(&b.id).await.unwrap().is_empty());
+    assert!(!s.delete_budget_plaid_item(&b.id, &item.id).await.unwrap());
+    assert!(s.delete_budget_plaid_item(&a.id, &item.id).await.unwrap());
+    assert!(s.budget_plaid_items(&a.id).await.unwrap().is_empty());
+}

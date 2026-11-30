@@ -94,7 +94,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   },
   login: async ({ page }, use) => {
     await use(async (p = page) => {
-      await p.goto("/login");
+      await p.goto("/login?next=/classic");
       await p.getByLabel("Email").fill(EMAIL);
       await p.getByLabel("Password").fill(PASSWORD);
       await p.getByRole("button", { name: "Sign in" }).click();

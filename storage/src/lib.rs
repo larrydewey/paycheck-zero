@@ -62,6 +62,28 @@ pub struct UserRecord {
     pub owner_id: Option<Id>,
 }
 
+/// A JSON document kept for the Paycheck Budget app, with its version.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BudgetDoc {
+    pub version: i64,
+    pub updated_at: String,
+    pub data: String,
+}
+
+/// A Plaid connection made from the Paycheck Budget app. `access_token` is
+/// stored exactly as given (the web layer encrypts it first).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BudgetPlaidItem {
+    pub id: Id,
+    pub item_id: String,
+    pub institution: String,
+    pub access_token: String,
+    pub created_at: String,
+}
+
+/// Characters per stored chunk of a budget document.
+const DOC_CHUNK: usize = 8000;
+
 /// Listing entry for a month.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MonthMeta {
@@ -897,6 +919,115 @@ impl Store {
         }
         tx.commit().await?;
         Ok(())
+    }
+
+    // ------------------------------------------------------------------
+    // Paycheck Budget app: one JSON document per user, Plaid connections
+    // ------------------------------------------------------------------
+
+    /// The stored document, if any.
+    pub async fn budget_doc(&self, user: &Id, name: &str) -> Result<Option<BudgetDoc>> {
+        let Some(row) = sqlx::query(&self.sql("SELECT version, updated_at FROM budget_docs WHERE user_id = ? AND name = ?"))
+            .bind(user.as_str())
+            .bind(name)
+            .fetch_optional(&self.pool)
+            .await?
+        else {
+            return Ok(None);
+        };
+        let version: i64 = row.try_get(0)?;
+        let updated_at: String = row.try_get(1)?;
+        let rows = sqlx::query(&self.sql("SELECT data FROM budget_doc_chunks WHERE user_id = ? AND name = ? ORDER BY seq"))
+            .bind(user.as_str())
+            .bind(name)
+            .fetch_all(&self.pool)
+            .await?;
+        let mut data = String::new();
+        for r in &rows {
+            data.push_str(&r.try_get::<String, _>(0)?);
+        }
+        Ok(Some(BudgetDoc { version, updated_at, data }))
+    }
+
+    /// Saves a document if it is still at `base_version` (0 when there is
+    /// none yet) and returns the new version. A newer copy saved meanwhile
+    /// gives [`StorageError::Conflict`].
+    pub async fn save_budget_doc(&self, user: &Id, name: &str, base_version: i64, data: &str) -> Result<i64> {
+        let ts = now();
+        let next = base_version + 1;
+        let mut tx = self.pool.begin().await?;
+        if base_version == 0 {
+            let ins = self
+                .exec(&mut tx, "INSERT INTO budget_docs (user_id, name, version, updated_at) VALUES (?, ?, ?, ?)", vec![Bind::s(user), Bind::S(name.into()), Bind::I(next), Bind::S(ts)])
+                .await;
+            match ins {
+                Ok(()) => {}
+                Err(StorageError::Duplicate) => return Err(StorageError::Conflict),
+                Err(e) => return Err(e),
+            }
+        } else {
+            let res = sqlx::query(&self.sql("UPDATE budget_docs SET version = ?, updated_at = ? WHERE user_id = ? AND name = ? AND version = ?"))
+                .bind(next)
+                .bind(&ts)
+                .bind(user.as_str())
+                .bind(name)
+                .bind(base_version)
+                .execute(&mut *tx)
+                .await
+                .map_err(map_db)?;
+            if res.rows_affected() != 1 {
+                return Err(StorageError::Conflict);
+            }
+        }
+        self.exec(&mut tx, "DELETE FROM budget_doc_chunks WHERE user_id = ? AND name = ?", vec![Bind::s(user), Bind::S(name.into())]).await?;
+        let chars: Vec<char> = data.chars().collect();
+        for (seq, part) in chars.chunks(DOC_CHUNK).enumerate() {
+            self.exec(
+                &mut tx,
+                "INSERT INTO budget_doc_chunks (user_id, name, seq, data) VALUES (?, ?, ?, ?)",
+                vec![Bind::s(user), Bind::S(name.into()), Bind::I(i64::try_from(seq).unwrap_or(i64::MAX)), Bind::S(part.iter().collect())],
+            )
+            .await?;
+        }
+        tx.commit().await?;
+        Ok(next)
+    }
+
+    pub async fn budget_plaid_items(&self, user: &Id) -> Result<Vec<BudgetPlaidItem>> {
+        let rows = sqlx::query(&self.sql("SELECT id, item_id, institution, access_token, created_at FROM budget_plaid_items WHERE user_id = ? ORDER BY created_at, id"))
+            .bind(user.as_str())
+            .fetch_all(&self.pool)
+            .await?;
+        rows.iter()
+            .map(|r| {
+                Ok(BudgetPlaidItem {
+                    id: Id::new(r.try_get::<String, _>(0)?),
+                    item_id: r.try_get(1)?,
+                    institution: r.try_get(2)?,
+                    access_token: r.try_get(3)?,
+                    created_at: r.try_get(4)?,
+                })
+            })
+            .collect()
+    }
+
+    pub async fn add_budget_plaid_item(&self, user: &Id, item_id: &str, institution: &str, access_token: &str) -> Result<BudgetPlaidItem> {
+        let item = BudgetPlaidItem { id: Id::generate(), item_id: item_id.into(), institution: institution.into(), access_token: access_token.into(), created_at: now() };
+        let mut tx = self.pool.begin().await?;
+        self.exec(
+            &mut tx,
+            "INSERT INTO budget_plaid_items (id, user_id, item_id, institution, access_token, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            vec![Bind::s(&item.id), Bind::s(user), Bind::S(item.item_id.clone()), Bind::S(item.institution.clone()), Bind::S(item.access_token.clone()), Bind::S(item.created_at.clone())],
+        )
+        .await?;
+        tx.commit().await?;
+        Ok(item)
+    }
+
+    /// Removes a connection; `false` when it wasn't there.
+    pub async fn delete_budget_plaid_item(&self, user: &Id, id: &Id) -> Result<bool> {
+        let res = sqlx::query(&self.sql("DELETE FROM budget_plaid_items WHERE user_id = ? AND id = ?")).bind(user.as_str()).bind(id.as_str()).execute(&self.pool).await?;
+        Ok(res.rows_affected() == 1)
     }
 
     /// Every budget owner's id (for the background bank sync).

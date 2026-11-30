@@ -156,7 +156,9 @@ pub async fn login(State(st): State<Shared>, headers: HeaderMap, Form(f): F) -> 
     let r = async {
         let user = st.login(&email, f.get("password").map_or("", String::as_str)).await?;
         let tokens = auth::issue(&st, &user).await?;
-        Ok::<_, AppError>((tokens, "/?signed_in=1".to_string()))
+        let to = super::pages::safe_next(field(&f, "next")).unwrap_or("/budget");
+        let sep = if to.contains('?') { '&' } else { '?' };
+        Ok::<_, AppError>((tokens, format!("{to}{sep}signed_in=1")))
     }
     .await;
     match &r {
@@ -170,11 +172,13 @@ pub async fn register(State(st): State<Shared>, headers: HeaderMap, Form(f): F) 
     let r = async {
         let user = st.register(field(&f, "email"), f.get("password").map_or("", String::as_str), field(&f, "timezone")).await?;
         let tokens = auth::issue(&st, &user).await?;
-        // Lightweight onboarding: start the current month and go add a paycheck.
+        // Start the current month so the classic screens are ready, then open the
+        // Paycheck Budget app, which walks through its own setup.
         let today = st.today_for(&user);
         let m = st.create_month(&user, today, CopyMode::Blank, None).await?;
         st.store.set_last_month(&user.id, Some(&m.id)).await?;
-        Ok::<_, AppError>((tokens, format!("/months/{}/income?welcome=1&signed_in=1", m.id)))
+        let _ = m;
+        Ok::<_, AppError>((tokens, "/budget?signed_in=1".to_string()))
     }
     .await;
     if let Err(e) = &r {

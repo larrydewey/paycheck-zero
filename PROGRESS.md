@@ -226,3 +226,105 @@ cd e2e && npm run test:update   # refresh visual baselines
 
 - Real-device pass on iOS Safari and Android Chrome (release gate §13.10).
 - Optional: CI workflow running `make test` (Postgres/MariaDB services).
+
+## Paycheck Budget app: Android + Plaid + sync (2026-11-29)
+
+Owner request: build the Paycheck Budget handoff (`budget-app/index.html`, a single-page app that was a Claude artifact) as a native Android app, with Plaid bank connections.
+
+- **Approach:** a Kotlin shell around the unchanged page keeps the screens, wording and behaviour identical, as the handoff asked. Native code adds the server sign-in, Plaid's Link SDK (6.4.0), the CSV file picker and links that open in the browser. The page reaches native code only through `PBNative`, a WebMessageListener limited to the app's asset origin. Native code can call only `/api/v1/budget/*`.
+- **Backend:** reuses this server rather than a new one. `web/src/budget.rs` adds the state and Plaid endpoints; schema v9 adds `budget_docs`, `budget_doc_chunks` (8,000-character chunks, portable across all three engines) and `budget_plaid_items` (access tokens sealed with the data key).
+- **Sync cursor:** the client owns it. It is saved in the budget JSON only after a merge, so a failed merge is pulled again rather than lost.
+- **Merge rules:** CSV import and Plaid share `bankMerge`. CSV behaviour is unchanged, except that a transfer can now be matched once from each side. Plaid-only additions: twins already imported from CSV are recognised, the two sides of a card payment pair into one transfer, Plaid categories are used when the app's own rules find nothing, and new accounts open at the bank balance.
+- **Conflicts:** most recent `S.at` wins, as with the old Claude storage. A device with its own data asks which copy to keep on its first sign-in.
+- **Tests:**
+  - `web/tests/budget.rs` (HTTP, fake Plaid) and storage tests: pass.
+  - Playwright scripts run by hand against a test-mode server cover the `/budget` page, the Android message protocol (a stand-in `PBNative`) and the standalone-file CSV regression. They are not part of `e2e/` yet.
+  - The APK builds and lints with 0 errors.
+- **Not yet verified:** not run on a device or emulator (no KVM here), and not run against Plaid's sandbox with real keys.
+
+## Paycheck Budget: simpler, one list (2026-11-30)
+
+Owner feedback: paycheck, accounts and budget felt redundant and out of step. The app should be simple enough for a 70-year-old to learn. Owner's choices:
+
+- One bill list.
+- Cards as a simple balance.
+- No 50/30/20 check.
+- Designed for someone who isn't techy.
+
+What changed in `budget-app/index.html` (data model v3; the money math, bank matching, sync and Plaid code are unchanged):
+
+- **One list of bills** (`S.bills`) on a new Bills tab. Every paycheck fills itself from it. Editing a bill updates this paycheck's unpaid line, and deleting one removes it. Editing a line on the paycheck asks "Just this paycheck" or "Every time".
+- **Old Plan list merged on first load.** Items with an amount whose name isn't already a bill are added and start with the next paycheck; a one-time notice says so. Monthly items without a due date become "first paycheck of the month". The old list is kept in `S.planOld`.
+- **Four tabs** (Paycheck, Bills, Money, Spending) and an **Add** button in the tab bar for spent / got / moved money, paying a card and new bills. Settings sit behind a labelled header button; Start over moved there from the header.
+- **One number per screen:**
+  - Paycheck: "Left to spend until your next payday".
+  - Money: what's in the bank and what's owed on cards; each account shows one balance and what is still waiting for the bank.
+  - Card pages: what you owe, with a Pay button.
+- **Plain screens:**
+  - Guided three-step first-time setup.
+  - Text size setting (Normal, Large, Extra large).
+  - Large tap targets and plain wording.
+  - Amounts stack under names on narrow screens.
+- **Removed:** the Card tab's charge countdown, 50/30/20, drag reordering, by-category view, inline editing, search boxes, subcategory splits, the balance and 6-month charts, and the hold-to-start-over header button.
+- **Tests:** Playwright scripts cover setup, bill/paycheck sync, Money, Add, Spending, Settings, the Plan merge, Plaid and sync on `/budget`, the Android message path, and offline CSV import. They are run by hand and are not in `e2e/` yet.
+
+## Paycheck Budget: the paper register (2026-11-30)
+
+Owner feedback on the simplified version: they disliked it. A series of sketches (private Claude link, `register-sketch`) arrived at how they budget on paper:
+
+1. List every bill (monthly, subscriptions, yearly), divided down to a paycheck.
+2. Plan each paycheck line by line, starting from what is really in checking, with "left" running down the side.
+3. Write in actual numbers until the sheet matches the bank.
+4. Keep goal accounts.
+
+Credit cards are kept separate. `budget-app/index.html` was rebuilt to match (data model v4).
+
+- **Four numbered pages** (1 My bills · 2 Paycheck · 3 Cards · 4 Goals), each showing its key number at the top. Settings sits behind a header button; Start over stays in the header.
+- **A sheet is saved per payday** (`S.sheets[date]`).
+  - It is built from the bill list and goals.
+  - Bill or goal edits update this and later sheets, except lines that were paid, typed over, or added by hand.
+  - Each line has a plan and an actual. The actual comes from linked transactions, a typed amount, or a tick (the plan amount).
+- **One switch for Plan / Actual.**
+  - Checking starts from the typed or carried-over balance.
+  - A card sheet starts from what was owed, adds its charges, and subtracts the payment line from checking.
+  - Bank balances (Plaid) or typed figures check each sheet: "✓ matches".
+- **Bills paid as planned fold into one line.** Lines are moved by holding them (touch, mouse, or Alt+arrow); "Put in date order" sorts them. Amounts on every page can be typed.
+- **Yearly bills feed an automatic "Yearly bills" goal.** A bill amount ending in % is a share of each paycheck (tithing).
+- **Transactions are linked to lines** (`t.line`), in this order:
+  1. the to-account (transfers);
+  2. remembered payees (`S.payees`, learned when the person moves one);
+  3. shared words with the line's name;
+  4. the store's kind (the old rules);
+  5. the same amount within 7 days.
+  A deposit near the paycheck amount within 5 days becomes the paycheck (`sheet.payTx`).
+- **Bank matching changed.** `bankMerge` no longer matches hand-entered pending entries (there are none). It still dedupes, recognises CSV twins, pairs both sides of a transfer, and attaches the second side to an existing transfer.
+- **Conversion from v3:**
+  - the current paycheck becomes the first sheet, with the start balance back-computed so "left now" equals the old checking balance;
+  - generated line/paycheck transactions are dropped (the paid flags carry them);
+  - savings funds become goals;
+  - the Plan list joins the bill list.
+- **Readability:**
+  - helper text at least 5.1:1 contrast;
+  - text sizes Normal, Large and Extra large;
+  - at Large and Extra large on a phone, amounts sit under names;
+  - a first-time "like a checkbook" explanation.
+- **Removed:** the Spending tab, categories in the interface, "+ Add" spent/got/moved, and the per-account registers.
+- **Tests (Playwright, run by hand):**
+  - setup and everyday use;
+  - Extra large layout on every page;
+  - v3 conversion, Plaid, sync and payee memory on `/budget` against the test server;
+  - the Android message path;
+  - offline CSV onto lines.
+  - `cargo test --test budget` passes; the APK builds.
+
+## Paycheck Budget becomes the front door (2026-11-30)
+
+Owner decision: make the new app the main one.
+
+- `/` redirects to `/budget`. The earlier home (last month's paycheck) moved to `/classic`, and the classic header's brand and back links point there. All other classic routes are unchanged.
+- **Sign-in** goes to `/budget`. The sign-in form accepts `?next=` with a path on this server only (no scheme, no `//`); the Rust test covers it. **Registration** still starts the current month for the classic screens, then opens `/budget`, where the app runs its own setup.
+- The app's Settings links to the classic screens when served by the server. A `<noscript>` note covers browsers with JavaScript off.
+- **E2E:**
+  - The login fixture signs in with `?next=/classic`, so the classic suite still starts on the classic screens.
+  - The tests that visit `/`, registration and no-JS sign-in were updated.
+  - Chromium run: 151 of 153 passed. The two failures are the `visual.spec` paycheck/reports screenshots, which also fail on the commit before this change on this machine (font rendering), so they are environmental.
