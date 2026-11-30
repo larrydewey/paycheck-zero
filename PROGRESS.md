@@ -316,3 +316,15 @@ Credit cards are kept separate. `budget-app/index.html` was rebuilt to match (da
   - the Android message path;
   - offline CSV onto lines.
   - `cargo test --test budget` passes; the APK builds.
+
+## Paycheck Budget becomes the front door (2026-11-30)
+
+Owner decision: make the new app the main one.
+
+- `/` redirects to `/budget`. The earlier home (last month's paycheck) moved to `/classic`, and the classic header's brand and back links point there. All other classic routes are unchanged.
+- **Sign-in** goes to `/budget`. The sign-in form accepts `?next=` with a path on this server only (no scheme, no `//`); the Rust test covers it. **Registration** still starts the current month for the classic screens, then opens `/budget`, where the app runs its own setup.
+- The app's Settings links to the classic screens when served by the server. A `<noscript>` note covers browsers with JavaScript off.
+- **E2E:**
+  - The login fixture signs in with `?next=/classic`, so the classic suite still starts on the classic screens.
+  - The tests that visit `/`, registration and no-JS sign-in were updated.
+  - Chromium run: 151 of 153 passed. The two failures are the `visual.spec` paycheck/reports screenshots, which also fail on the commit before this change on this machine (font rendering), so they are environmental.

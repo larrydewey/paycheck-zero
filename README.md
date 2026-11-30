@@ -10,7 +10,7 @@ Specification: [`PaycheckZero_Formal_Specification_v0.4.4.md`](./PaycheckZero_Fo
 cargo run -p paycheckzero-web          # http://127.0.0.1:8080, data in ./paycheckzero.db
 ```
 
-Open the app, create the account, add your first paycheck, and start funding it. To budget with someone else, add them under **Settings › Account › Shared budget**. Each person signs in with their own email, and changes show up live on every open screen.
+Open the app, create the account, and follow the Paycheck Budget setup (paycheck, accounts, bills, goals). To budget with someone else, add them under **Settings › Account › Shared budget**. Each person signs in with their own email, and changes show up live on every open screen.
 
 ### Using it from your phone
 
@@ -183,7 +183,12 @@ Saving checks the keys with Plaid. Changes take effect immediately, with no rest
 
 Secrets are never shown again after saving. They, and bank access tokens, are stored encrypted with the data key.
 
-## Paycheck Budget app (Android, and `/budget`)
+## Paycheck Budget app: the front door (Android, and `/budget`)
+
+Opening the server (`/`) now goes to the Paycheck Budget app at `/budget`, and signing in or creating
+the account lands there too. The earlier PaycheckZero screens are kept for now at `/classic` (and
+their usual addresses, like `/months`), with a link from the app's Settings. The two keep separate
+budgets.
 
 `budget-app/index.html` is the Paycheck Budget app: a paper-ledger paycheck planner that keeps its
 whole budget in one JSON object. The server gives it three things:

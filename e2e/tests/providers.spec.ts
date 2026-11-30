@@ -7,7 +7,7 @@ test.describe("Settings → Bank providers", () => {
   });
 
   test("with Plaid off, only SimpleFIN is offered, with a way to turn Plaid on", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/classic");
     await waitForContent(page);
     await page.getByRole("link", { name: "Accounts", exact: true }).click();
     await waitForContent(page);

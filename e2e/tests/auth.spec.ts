@@ -8,16 +8,20 @@ test.describe("auth", () => {
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   });
 
-  test("register → onboarding: add first paycheck → fund it", async ({ page, seed }) => {
+  test("register → Paycheck Budget setup; the classic screens still onboard", async ({ page, seed }) => {
     await seed("empty");
     await page.goto("/login");
     await page.getByRole("link", { name: "Create account" }).click();
     await page.getByLabel("Email").fill("new@example.com");
     await page.getByLabel("Password").fill("a-good-password");
     await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page).toHaveURL(/\/income\?welcome=1$/);
+    // The front door is the Paycheck Budget app, which starts its own setup.
+    await expect(page).toHaveURL(/\/budget\?signed_in=1$/);
+    await expect(page.getByRole("heading", { name: "Welcome" })).toBeVisible();
+    // The classic screens are ready too: the current month was started.
+    await page.goto("/classic");
+    await expect(page).toHaveURL(/\/income$/);
     await waitForContent(page);
-    await expect(page.getByRole("heading", { name: "Welcome! Start with your paycheck." })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Income", exact: true })).toBeVisible();
     // Add the first paycheck; we land on it, ready to fund.
     await page.getByLabel("Name").fill("Day Job");

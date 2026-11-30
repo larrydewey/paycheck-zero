@@ -24,7 +24,9 @@ use paycheckzero_storage::UserRecord;
 
 pub fn routes(state: Shared) -> Router<Shared> {
     let protected = Router::new()
-        .route("/", get(pages::home))
+        // The Paycheck Budget app is the front door; the earlier screens live on at /classic.
+        .route("/", get(pages::front_door))
+        .route("/classic", get(pages::home))
         .route("/months", get(pages::months_page))
         .route("/months/content", get(pages::months_content))
         .route("/months/{id}", get(pages::month_home))
@@ -665,9 +667,9 @@ pub fn layout(user: Option<&UserRecord>, title: &str, header: Option<(&MonthHead
                 header class="appbar" {
                     div class="appbar-row" {
                         @if user.is_some() && header.is_none() {
-                            a class="back" href="/" { (icon("chev-left")) span { (t("nav.back")) } }
+                            a class="back" href="/classic" { (icon("chev-left")) span { (t("nav.back")) } }
                         } @else {
-                            a class="brand" href="/" aria-label=(t("app.name")) {
+                            a class="brand" href="/classic" aria-label=(t("app.name")) {
                                 img src="/static/icon.svg" alt="" width="30" height="30";
                                 span class="brand-name" { (t("app.name")) }
                             }

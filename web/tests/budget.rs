@@ -131,3 +131,29 @@ async fn page_needs_a_session_and_cookie_calls_need_the_header() {
     let r = s.http.get(format!("{}/api/v1/budget/state", s.base)).header("cookie", &cookie).header("x-pz-budget", "1").send().await.unwrap();
     assert_eq!(r.status().as_u16(), 200);
 }
+
+#[tokio::test]
+async fn the_front_door_is_paycheck_budget_and_classic_screens_remain() {
+    let _turn = SERIAL.lock().await;
+    let s = Srv::start().await;
+    let tok = register(&s).await;
+    let cookie = format!("pz_at={tok}");
+    let loc = |r: &reqwest::Response| r.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let r = s.http.get(format!("{}/", s.base)).header("cookie", &cookie).send().await.unwrap();
+    assert_eq!((r.status().as_u16(), loc(&r).as_str()), (303, "/budget"));
+    let r = s.http.get(format!("{}/classic", s.base)).header("cookie", &cookie).send().await.unwrap();
+    assert!(r.status().is_redirection() && loc(&r).starts_with("/months"), "classic home still opens the old screens: {}", loc(&r));
+    // Signing in goes to the app, or to a path on this server it was asked for, never elsewhere.
+    for (next, want) in [("", "/budget?signed_in=1"), ("/classic", "/classic?signed_in=1"), ("//evil.example", "/budget?signed_in=1"), ("https://evil.example/", "/budget?signed_in=1")] {
+        let r = s
+            .http
+            .post(format!("{}/ui/login", s.base))
+            .header("origin", &s.base)
+            .header("content-type", "application/x-www-form-urlencoded")
+            .body(format!("email=me%40example.com&password=secret-pass&next={}", next.replace(':', "%3A").replace('/', "%2F")))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(loc(&r), want, "next={next:?}");
+    }
+}

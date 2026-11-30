@@ -172,6 +172,7 @@ body.dragging,body.dragging *{cursor:grabbing!important}
   <a class="hbtn" href="#settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
   <span id="sync">Saved on this device</span>
 </div></header>
+<noscript><p style="max-width:40rem;margin:1rem auto;padding:0 1rem">Paycheck Budget needs JavaScript turned on in your browser.</p></noscript>
 <main><div id="tabs"></div><div id="view"></div></main>
 <dialog id="dlg"><div class="dl" id="dlb"></div></dialog>
 <script>
@@ -716,6 +717,7 @@ function vSettings(){let sz='m';try{sz=localStorage.getItem(SIZE_KEY)||'m'}catch
   ${plaidOK()?`<p class="hint">${plaidLinked()?'Connected banks bring in their activity by themselves when you open the app.':'Connect your bank and its activity comes in by itself.'}</p>${plaidBox()}`:`<p class="hint">Connect your bank so its activity comes in by itself, or bring in a file you download from the bank.</p><button class="btn" type="button" data-act="plaid">Connect my bank automatically</button>`}
   <details class="more"><summary>Bring in a file from your bank (CSV)</summary><p class="hint">Download a CSV of transactions from your bank’s website, then choose it here. Anything already in the app is skipped; each purchase lands on its line.</p><label class="btn">Choose a file<input type="file" accept=".csv,text/csv" data-act="csv" hidden></label>${howto()}</details></section>
   ${vConn()}
+  ${SAME?'<section class="card"><h3>Classic screens</h3><p class="hint">The earlier PaycheckZero screens are still here for now. They keep their own, separate budget.</p><a class="btn" href="/classic">Open the classic screens</a></section>':''}
   <section class="card"><h3>Start over</h3><p class="hint">Erase everything and set up again from the beginning.</p><button class="btn danger" type="button" data-act="startover">Start over…</button></section>`}
 
 /* ---------- first time ---------- */
