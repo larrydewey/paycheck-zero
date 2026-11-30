@@ -21,7 +21,7 @@
 :root[data-theme="dark"]{
   --paper:#13201a; --rule:#26392f; --rule-strong:#4f7a5d; --ink:#e4efe6; --pencil:#93aa9b;
   --margin:#e8796a; --good:#7fd19a; --band:#1b2c23; --card:#0f1a15; --shadow:#0008; --cc:#e9b56f; --cc-band:#2c2416; --warn:#3a1f1b; color-scheme:dark}
-html{font-size:15px}html[data-size=l]{font-size:17px}html[data-size=xl]{font-size:19.5px}
+html{font-size:15px;--c1:2.5rem;--nw:7rem}body.noticks{--c1:1.15rem}html[data-size=l]{font-size:17px}html[data-size=xl]{font-size:19.5px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{background:var(--paper);color:var(--ink);font:1rem/1.45 var(--body);margin:0;overflow-x:clip}
@@ -37,7 +37,7 @@ main{max-width:56rem;margin:0 auto;padding-block:.9rem 3rem;padding-left:max(1re
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;margin:0 0 .8rem}
 .tabs a{border:2px solid var(--rule-strong);background:var(--card);color:var(--ink);border-radius:.7rem;min-height:4.2rem;font:700 1rem var(--head);letter-spacing:.02em;padding:.35rem .25rem;display:flex;flex-direction:column;align-items:center;gap:.05rem;text-decoration:none;text-align:center}
 .tabs a b{display:inline-grid;place-items:center;width:1.35rem;height:1.35rem;border-radius:50%;background:var(--band);font:700 .8rem var(--body)}
-.tabs a small{font:700 .87rem var(--hand);color:var(--pencil);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tabs a small{font:700 clamp(.68rem,2.9vw,.87rem) var(--hand);letter-spacing:-.02em;color:var(--pencil);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .tabs a.cc{background:var(--cc-band)}
 .tabs a[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:var(--card)}
 .tabs a[aria-current="page"] b{background:var(--card);color:var(--ink)}
@@ -57,13 +57,12 @@ main{max-width:56rem;margin:0 auto;padding-block:.9rem 3rem;padding-left:max(1re
 .movebar span{font-size:.93rem;color:var(--pencil);flex:1 1 13rem}
 .sheet{background:var(--card);border:1.5px solid var(--rule-strong);border-radius:.4rem;overflow:hidden;box-shadow:0 2px 0 var(--shadow);margin:0 0 .8rem}
 .sheet.cc{border-color:var(--cc)}
-.row{display:grid;grid-template-columns:2.7rem minmax(0,1fr) 7rem 7rem;align-items:center;border-bottom:1px solid var(--rule);min-height:2.7rem;position:relative;width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;padding:0;color:inherit;font:inherit}
+.row{display:grid;grid-template-columns:var(--c1) minmax(0,1fr) var(--nw) var(--nw);align-items:center;border-bottom:1px solid var(--rule);min-height:2.7rem;position:relative;width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;padding:0;color:inherit;font:inherit}
 .row>*{padding:.25rem .5rem}
-.row::before{content:"";position:absolute;left:2.7rem;top:0;bottom:0;border-left:1.5px solid var(--margin);opacity:.5;pointer-events:none}
 .head .left{border-left:0}
 .head .n{font:600 .83rem var(--head);letter-spacing:.06em;white-space:normal;line-height:1.15}
 .head{background:var(--paper);font:600 .83rem var(--head);letter-spacing:.08em;text-transform:uppercase;color:var(--pencil);min-height:2rem}
-.sub{background:var(--cc-band);font:700 .93rem var(--head);letter-spacing:.05em;text-transform:uppercase;color:var(--cc);padding:.45rem .7rem .45rem 3.1rem;border-bottom:1px solid var(--rule)}
+.sub{background:var(--cc-band);font:700 .93rem var(--head);letter-spacing:.05em;text-transform:uppercase;color:var(--cc);padding:.45rem .7rem .45rem calc(var(--c1) + .5rem);border-bottom:1px solid var(--rule)}
 .sub.plain{background:var(--paper);color:var(--pencil)}
 .n{text-align:right;font:400 1rem var(--hand);font-variant-numeric:tabular-nums;white-space:nowrap}
 .desc{font-weight:500}
@@ -92,7 +91,7 @@ main{max-width:56rem;margin:0 auto;padding-block:.9rem 3rem;padding-left:max(1re
 .items .row{min-height:2.1rem;border-bottom:1px dashed var(--rule);font-size:.93rem;color:var(--pencil);cursor:pointer}
 .items .row:last-child{border-bottom:0}.items .desc{font-weight:400;padding-left:1.1rem}
 .pen{color:var(--good);font-family:var(--body);font-size:.85rem}
-.addline{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:none;color:var(--good);font:600 .93rem var(--body);padding:.6rem .7rem .6rem 3.1rem;cursor:pointer}
+.addline{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:none;color:var(--good);font:600 .93rem var(--body);padding:.6rem .7rem .6rem calc(var(--c1) + .5rem);cursor:pointer}
 .check{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;align-items:center;padding:.6rem .8rem;margin:-.4rem 0 .8rem;background:var(--card);border:1.5px solid var(--rule-strong);border-radius:.4rem}
 .check b{font:700 1.07rem var(--hand)}.check .pin{width:8rem}
 .totals{margin:0 0 .6rem;background:var(--card);border:1.5px solid var(--rule-strong);border-radius:.4rem;overflow:hidden}
@@ -142,26 +141,18 @@ dialog.fallback{position:fixed;inset:4vh auto auto 50%;transform:translateX(-50%
 .dl .acts{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem}.dl .acts .sp{flex:1}
 .row.drag{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
 .row.drag input{-webkit-user-select:text;user-select:text}
-.row.drag::after{content:"";position:absolute;left:.3rem;top:50%;width:.5rem;height:1.05rem;transform:translateY(-50%);opacity:.75;background:radial-gradient(circle,var(--pencil) 1.3px,transparent 1.6px) 0 0/.25rem .35rem;pointer-events:none}
+.row.drag::after{content:"";position:absolute;left:.25rem;top:50%;width:.5rem;height:1.05rem;transform:translateY(-50%);opacity:.75;background:radial-gradient(circle,var(--pencil) 1.3px,transparent 1.6px) 0 0/.25rem .35rem;pointer-events:none}
 .row.lifted{background:var(--band);box-shadow:0 10px 24px var(--shadow);z-index:3;transform:scale(1.02);border-radius:.4rem;cursor:grabbing;outline:2px solid var(--good)}
 body.dragging,body.dragging *{cursor:grabbing!important}
-@media (max-width:600px){
-  .row{grid-template-columns:2.55rem minmax(0,1fr) 5.9rem 6.1rem}
-  .row::before{left:2.55rem}
-  .row>*{padding-left:.3rem;padding-right:.3rem}
-  .pin{padding:.2rem .1rem}
-  .tabs a{font-size:.93rem}
-}
-/* Large text on a phone: the amount goes under the name, "left" stays on the right. */
-@media (max-width:700px){
-  html[data-size=l] .row,html[data-size=xl] .row{grid-template-columns:2.4rem minmax(0,1fr) 6.6rem}
-  html[data-size=l] .row>:nth-child(3),html[data-size=xl] .row>:nth-child(3){grid-column:2;grid-row:2;justify-self:start;width:7.5rem;padding-top:0;text-align:left}
-  html[data-size=l] .row>:nth-child(4),html[data-size=xl] .row>:nth-child(4){grid-column:3;grid-row:1/3}
-  html[data-size=l] .row>:first-child,html[data-size=xl] .row>:first-child{grid-row:1/3}
-  html[data-size=l] .row.head>:nth-child(3),html[data-size=xl] .row.head>:nth-child(3){display:none}
-  html[data-size=l] .pin,html[data-size=xl] .pin{text-align:left}
-  html[data-size=l] .tabs,html[data-size=xl] .tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
+@media (max-width:600px){.row>*{padding-left:.3rem;padding-right:.3rem}.pin{padding:.2rem .1rem}.tabs a{font-size:.93rem}}
+/* When the amounts don't fit beside the names (small screen, big text), they go under the name. */
+body.stack .row{grid-template-columns:var(--c1) minmax(0,1fr) var(--nw)}
+body.stack .row>:nth-child(3){grid-column:2;grid-row:2;justify-self:start;width:var(--nw);padding-top:0;text-align:left}
+body.stack .row>:nth-child(4){grid-column:3;grid-row:1/3}
+body.stack .row>:first-child{grid-row:1/3}
+body.stack .row.head>:nth-child(3){display:none}
+body.stack .pin{text-align:left}
+@media (max-width:700px){html[data-size=l] .tabs,html[data-size=xl] .tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -460,7 +451,8 @@ const memo=(k,f)=>k in MEMO?MEMO[k]:(MEMO[k]=f());
 function step(p,dir){if(S.schedule==='monthly'){const a=pd(S.payDate||p),d=pd(p),t=new Date(d.getFullYear(),d.getMonth()+dir,1);return iso(new Date(t.getFullYear(),t.getMonth(),Math.min(a.getDate(),lastDay(t.getFullYear(),t.getMonth()))))}
   return dir>0?nextPay(p):prevPay(p)}
 // The payday that starts the period holding date d.
-function payOn(d){return memo('on'+d,()=>{let p=S.payDate||d,g=0;while(p>d&&g++<3000)p=step(p,-1);while(step(p,1)<=d&&g++<6000)p=step(p,1);return p})}
+function payOn(d){return memo('on'+d,()=>{if(S.schedule==='semimonthly'){const x=pd(d),y=x.getFullYear(),m=x.getMonth();if(x.getDate()===lastDay(y,m))return d;return x.getDate()>=15?iso(new Date(y,m,15)):iso(new Date(y,m,0))}
+  let p=S.payDate||d,g=0;while(p>d&&g++<3000)p=step(p,-1);while(step(p,1)<=d&&g++<6000)p=step(p,1);return p})}
 const dist=(a,b)=>Math.abs(pd(a)-pd(b))/864e5;
 const yearlyTotal=()=>r2(S.bills.filter(b=>b.repeat==='yearly').reduce((s,b)=>s+(+b.amt||0),0));
 const goalPer=g=>g.yearly?r2(yearlyTotal()/PER[S.schedule]):r2(+g.per||0);
@@ -482,6 +474,7 @@ function refresh(){const c=payOn(today());for(const[p,sh]of Object.entries(S.she
     sh.lines=out.map(l=>{delete l.used;return l})}}
 function txIdx(){return memo('tx',()=>{const by={},per={};for(const t of S.tx){if(t.line)(by[t.line]=by[t.line]||[]).push(t);if(t.date){const p=payOn(t.date);(per[p]=per[p]||[]).push(t)}}return{by,per}})}
 const linked=l=>txIdx().by[l.id]||[];
+const payIds=()=>memo('payids',()=>new Set(Object.values(S.sheets||{}).map(x=>x.payTx).filter(Boolean)));
 const paidOf=l=>l.actual!=null||!!l.done||linked(l).length>0;
 function actOf(l){if(l.actual!=null)return r2(l.actual);const L=linked(l);if(L.length)return r2(L.reduce((s,t)=>s+t.amt,0));return l.done?r2(l.plan):0}
 const inPeriod=p=>(txIdx().per[p]||[]);
@@ -491,7 +484,7 @@ function chkCalc(p,mode){return memo('c'+p+mode,()=>{const sh=ensure(p),ck=chk()
   let start;if(sh.start!=null)start=+sh.start;else if(p<=firstPay())start=+(chk()?.open||0);else start=chkCalc(step(p,-1),'expect').end;
   const planPay=sh.pay!=null?+sh.pay:payAmt(),payTx=S.tx.find(t=>t.id===sh.payTx),gotPay=payTx?payTx.amt:sh.payGot?planPay:0;
   const lines=sh.lines.filter(l=>l.from===ck),T=inPeriod(p);
-  const unOut=T.filter(t=>t.from===ck&&!t.line),unIn=T.filter(t=>t.to===ck&&!t.line&&t.id!==sh.payTx);
+  const unOut=T.filter(t=>t.from===ck&&!t.line),unIn=T.filter(t=>t.to===ck&&!t.line&&!payIds().has(t.id));
   const sum=a=>r2(a.reduce((s,t)=>s+t.amt,0));
   const val=l=>m==='plan'?+l.plan:m==='actual'?actOf(l):(paidOf(l)?actOf(l):+l.plan);
   const pay=m==='plan'?planPay:m==='actual'?gotPay:(gotPay||planPay);
@@ -516,7 +509,7 @@ const norm=s=>String(s||'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-
 const STOP=new Set(['the','and','payment','card','bill','pmt','online','auto','autopay','from','for','inc','llc','com','www','pos','debit','purchase','ach','web']);
 const words=s=>norm(s).split(' ').filter(w=>w.length>2&&!STOP.has(w)&&!/^\d+$/.test(w));
 function assign(t){if(t.line||!t.date||t.date<firstPay())return;const p=payOn(t.date),sh=ensure(p),ck=chk()?.id;
-  if(!t.from&&t.to===ck&&!sh.payTx){const pay=sh.pay!=null?+sh.pay:payAmt();if(pay&&Math.abs(t.amt-pay)<=Math.max(25,pay*.2)&&dist(t.date,p)<=5){sh.payTx=t.id;sh.payGot=true;MEMO={};return}}
+  if(!t.from&&t.to===ck){const nx=step(p,1);for(const q of dist(t.date,nx)<=5?[nx,p]:[p]){const s2=ensure(q);if(s2.payTx)continue;const pay=s2.pay!=null?+s2.pay:payAmt();if(pay&&Math.abs(t.amt-pay)<=Math.max(25,pay*.2)&&dist(t.date,q)<=5){s2.payTx=t.id;s2.payGot=true;MEMO={};return}}}
   if(!t.from)return;
   const C=sh.lines.filter(l=>l.from===t.from&&l.actual==null&&(!t.to||!l.to||l.to===t.to));
   const mem=S.payees&&S.payees[norm(t.note)],w=words(t.note),g=guess(t.note);
@@ -533,7 +526,7 @@ function assignAll(){MEMO={};for(const t of S.tx.slice().sort((a,b)=>(a.date||''
 const N=n=>Math.abs(r2(n)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const D=n=>(r2(n)<0?'−$':'$')+N(n);
 const ord=n=>n+([11,12,13].includes(n%100)?'th':n%10===1?'st':n%10===2?'nd':n%10===3?'rd':'th');
-const pin=(attr,v,label,cls='')=>`<input class="pin${cls}" inputmode="decimal" ${attr} value="${v==null||v===''?'':N(v)}" placeholder="—" aria-label="${esc(label)}">`;
+const pin=(attr,v,label,cls='')=>`<input class="pin${cls}" inputmode="decimal" ${attr} value="${v==null||v===''?'':(+v<0?'-':'')+N(v)}" placeholder="—" aria-label="${esc(label)}">`;
 const SIZE_KEY='pb-text-size',MODE_KEY='pb-mode';
 function applySize(){let s='m';try{s=localStorage.getItem(SIZE_KEY)||'m'}catch(_){}document.documentElement.dataset.size=s}
 applySize();
@@ -733,7 +726,7 @@ function vSetup(){const w=S.wz||{};
     <button class="btn pri wide">Next</button></form></div>`;
   if(wz===2){const c=chk();return `<div class="wz"><div class="step">Step 2 of 5</div><h2>Your accounts</h2><form class="fields" data-form="wz2">
     <label>What do you call your checking account?<input name="name" required value="${esc(c?c.name:'Checking')}"></label>
-    <label>How much is in it right now?<input name="bal" data-money="1" inputmode="decimal" value="${w.bal!=null?esc(w.bal):''}" placeholder="$0.00"></label>
+    <label>How much is in it right now?<input name="bal" data-money="1" inputmode="decimal" value="${w.bal!=null?esc(w.bal):''}" placeholder="$0.00"><small class="hint">If your last paycheck is already in the account, it’s part of this number. Leave it blank if you’re not sure; you can type it in later.</small></label>
     <fieldset class="choice"><legend>Credit cards (optional)</legend>${cardsL().map(a=>`<p class="cardline"><b>${esc(a.name)}</b> owes ${D(-a.open)} <button type="button" class="btn sm" data-act="editacct" data-id="${esc(a.id)}">Change</button></p>`).join('')}
     <div class="two"><label>Card name<input name="cname" placeholder="Citi card"></label><label>What you owe now<input name="cowed" data-money="1" inputmode="decimal" placeholder="$0.00"></label></div><button class="btn sm" type="submit" name="addcard" value="1">+ Add this card</button></fieldset>
     <button class="btn pri wide" type="submit" name="next" value="1">Next</button><button type="button" class="btn wide" data-act="wz" data-v="1">Back</button></form></div>`}
@@ -752,12 +745,14 @@ function vSetup(){const w=S.wz||{};
 function finishSetup(fd){const p=payOn(today()),sh=ensure(p),c=chk(),w=S.wz||{},ck=c?.id;let outChk=0;const cardAdj={};
   for(const l of sh.lines){l.done=!!fd['pp_'+l.id];if(!l.done)continue;if(l.from===ck)outChk+=+l.plan;else if(acct(l.from)?.type==='credit')cardAdj[l.from]=(cardAdj[l.from]||0)+ +l.plan;if(l.to&&acct(l.to)?.type==='credit')cardAdj[l.to]=(cardAdj[l.to]||0)-(+l.plan)}
   const landed=p<=today();if(landed)sh.payGot=true;
-  sh.start=r2((+w.bal||0)+outChk-(landed?payAmt():0));
+  sh.start=w.bal==null?0:r2(+w.bal+outChk-(landed?payAmt():0));
   sh.cardStart={};for(const k of cardsL())sh.cardStart[k.id]=r2(-(+k.open||0)-(cardAdj[k.id]||0));
   if(c)c.open=sh.start;S.firstPay=p;S.setup=true;delete S.wz;wz=0;curP=p;location.hash='#paycheck'}
 
 /* ---------- moving from the earlier versions ---------- */
-function migrate(){if(!S.banks)S.banks=Object.entries(BANKS0).map(([id,[name,url]])=>({id,name,url}));if(!S.cats)S.cats=[];
+function migrate(){MEMO={};
+  if(S.sheets){for(const k of Object.keys(S.sheets)){const p=payOn(k);if(p!==k&&!S.sheets[p]){S.sheets[p]=S.sheets[k];S.sheets[p].date=p;delete S.sheets[k]}}if(S.firstPay&&payOn(S.firstPay)!==S.firstPay)S.firstPay=payOn(S.firstPay);MEMO={}}
+  if(!S.banks)S.banks=Object.entries(BANKS0).map(([id,[name,url]])=>({id,name,url}));if(!S.cats)S.cats=[];
   for(const[id,name,subs]of DEFCATS)if(!S.cats.some(c=>c.id===id))S.cats.push({id,name,subs:[...subs],color:PAL[S.cats.length%PAL.length]});
   for(const b of S.bills){if(!b.repeat)b.repeat='paycheck';if(!b.kind)b.kind='bill'}
   if(S.plan){const nx=iso(new Date(new Date().getFullYear(),new Date().getMonth()+1,1));for(const q of S.plan){if(!(+q.amt>0)||S.bills.some(b=>norm(b.name)===norm(q.name)))continue;
@@ -793,7 +788,16 @@ function render(){migrate();MEMO={};const r=route(),setup=!S.setup&&r!=='setting
   const ck=chk(),C=ck?chkCalc(payOn(today())<firstPay()?firstPay():payOn(today()),'actual'):null,cards=cardsL().reduce((s,c)=>s+cardCalc(c,payOn(today())<firstPay()?firstPay():payOn(today()),'actual').end,0);
   const keys={bills:D(S.bills.reduce((s,b)=>s+shareOf(b),0)),paycheck:C?D(C.end):'—',cards:cardsL().length?D(cards):'—',goals:D(goalsL().reduce((s,g)=>s+savedOf(g),0))};
   $('#tabs').innerHTML=r==='settings'?'':`<div class="tabs" role="group" aria-label="Pages">${PAGES.map(([id,n,name])=>`<a href="#${id}" class="${id==='cards'?'cc':''}" aria-current="${r===id?'page':'false'}"><b>${n}</b>${name}<small>${keys[id]}</small></a>`).join('')}</div>`;
-  $('#view').innerHTML=r==='bills'?vBills():r==='cards'?vCards():r==='goals'?vGoals():r==='settings'?vSettings():vPaycheck();fmtAll($('#view'))}
+  document.body.classList.toggle('noticks',!(mode!=='plan'&&(r==='paycheck'||r==='cards')));
+  $('#view').innerHTML=r==='bills'?vBills():r==='cards'?vCards():r==='goals'?vGoals():r==='settings'?vSettings():vPaycheck();fmtAll($('#view'));fitColumns()}
+// Size the number columns to the widest amount on screen, and stack them under the names when they can't fit beside.
+function fitColumns(){const v=$('#view'),cells=[...v.querySelectorAll('.sheet .row:not(.head) .n')];if(!cells.length)return;
+  let longest='$0.00';for(const c of cells){const i=c.querySelector('input'),t=(i?i.value:c.textContent).trim();if(t.length>longest.length)longest=t}
+  const probe=document.createElement('span');probe.className='n';probe.style.cssText='position:absolute;visibility:hidden;white-space:pre;padding:0';probe.textContent=longest;document.body.append(probe);
+  const w=probe.getBoundingClientRect().width,rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||15;probe.remove();
+  const nw=Math.ceil(w+rem*1.2),c1=parseFloat(getComputedStyle(document.body).getPropertyValue('--c1'))*rem||rem*2.5,avail=(v.querySelector('.sheet')||v).clientWidth;
+  document.documentElement.style.setProperty('--nw',nw+'px');document.body.classList.toggle('stack',avail<c1+rem*7.5+2*nw)}
+addEventListener('resize',()=>{if(document.body.classList.contains('setup'))return;document.body.classList.remove('stack');fitColumns()});
 const commit=()=>{save();render();if(importMsg){const m=importMsg;importMsg='';setTimeout(()=>note('Bank activity brought in',m),50)}};
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
@@ -841,7 +845,7 @@ document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]
   if(k==='srvin')return srvSignIn(fd,f);
   if(k==='pay'){const was=S.schedule+S.payDate;S.schedule=fd.schedule;S.payAmt=r2(fd.amt);S.payDate=payOnRaw(fd.date||S.payDate);if(fd.acct)S.payAcct=fd.acct;MEMO={};if(was!==S.schedule+S.payDate){curP=payOn(today())}refresh();commit();setSync('Saved');return}
   if(k==='wz1'){const amt=r2(fd.amt);if(!(amt>0)){f.querySelector('[name=amt]').focus();return}S.schedule=fd.s||'biweekly';S.payAmt=amt;S.payDate=fd.last||today();wz=2}
-  else if(k==='wz2'){const nm=(fd.name||'').trim()||'Checking';let c=chk();if(c)c.name=nm;else{c={id:uid(),type:'checking',name:nm,open:0,bank:''};S.accounts.push(c)}S.payAcct=c.id;S.wz={...(S.wz||{}),bal:r2(fd.bal)};
+  else if(k==='wz2'){const nm=(fd.name||'').trim()||'Checking';let c=chk();if(c)c.name=nm;else{c={id:uid(),type:'checking',name:nm,open:0,bank:''};S.accounts.push(c)}S.payAcct=c.id;S.wz={...(S.wz||{}),bal:fd.bal===''?null:r2(fd.bal)};
     const sub=e.submitter&&e.submitter.name;if(sub==='addcard'){if((fd.cname||'').trim())S.accounts.push({id:uid(),type:'credit',name:fd.cname.trim(),open:-r2(fd.cowed),bank:''});commit();return}
     for(const b of S.bills)if(!b.from)b.from=c.id;wz=3}
   else if(k==='wz5'){finishSetup(fd)}
