@@ -69,6 +69,7 @@ main{max-width:56rem;margin:0 auto;padding-block:.9rem 3rem;padding-left:max(1re
 .desc{font-weight:500}
 .desc small{display:block;font-weight:400;font-size:.9rem;color:var(--pencil)}
 .desc small.over{color:var(--margin);font-weight:600}.desc small.under{color:var(--good);font-weight:600}
+.due{font-weight:400;color:var(--pencil);font-size:.9rem;white-space:nowrap}
 .nmb{border:0;background:none;padding:.15rem 0;font:inherit;font-weight:500;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule-strong);text-underline-offset:3px}
 .left{border-left:1px solid var(--rule);font-weight:700}
 .in{color:var(--good)}
@@ -539,6 +540,14 @@ let mode='actual';try{mode=localStorage.getItem(MODE_KEY)||'actual'}catch(_){}
 let curP=null,wz=0,show={};
 const acctOptions=(sel,types,none)=>(none!=null?`<option value="">${esc(none)}</option>`:'')+S.accounts.filter(a=>types.includes(a.type)).map(a=>`<option value="${esc(a.id)}"${a.id===sel?' selected':''}>${esc(a.name)}</option>`).join('');
 const HOW=[['paycheck','Every paycheck'],['monthly','Once a month'],['weekly','Every week'],['quarterly','Every 3 months'],['yearly','Once a year (set aside a little each paycheck)'],['once','Just once']];
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function dueText(b){if(!b||isPayRep(b)||!b.due)return'';const d=pd(b.due),day=ord(d.getDate());
+  if(b.repeat==='monthly')return day+' of the month';
+  if(b.repeat==='yearly')return day+' every '+MONTHS[d.getMonth()];
+  if(b.repeat==='weekly')return 'every '+d.toLocaleDateString('en-US',{weekday:'long'});
+  if(b.repeat==='quarterly'){const nx=occ(b,today(),iso(new Date(Date.now()+400*864e5)))[0];return day+' every 3 months'+(nx?', next '+md(nx):'')}
+  if(b.repeat==='once')return 'only on '+md(b.due);return''}
+const dueTag=b=>{const t=dueText(b);return t?` <span class="due">(${esc(t)})</span>`:''};
 function howText(b){if(isPayRep(b))return b.pct?b.pct+'% of each paycheck':b.freq==='first'?'once a month, on the first paycheck':b.freq==='last'?'once a month, on the last paycheck':'every paycheck';
   const nx=b.due?occ(b,today(),iso(new Date(Date.now()+400*864e5)))[0]:'';
   if(b.repeat==='monthly')return 'monthly'+(b.due?', due the '+ord(pd(b.due).getDate()):'');
@@ -555,7 +564,7 @@ function billDlg(b,preset){const isNew=!b;b=b||{name:'',amt:'',repeat:'monthly',
   <label>What is it<input name="name" required value="${esc(b.name)}" placeholder="Rocky Mountain Power"></label>
   <label>How much<input name="amt" required value="${b.pct?esc(b.pct)+'%':b.amt===''?'':N(b.amt)}" inputmode="decimal" placeholder="$0.00"><small class="hint">For a share of each paycheck, like tithing, type a percent: 10%</small></label>
   <label>How often<select name="how" id="how">${hows.map(([k,v])=>`<option value="${k}"${rp===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label>
-  <label id="duef"${rp.startsWith('paycheck')?' hidden':''}>When is it due next<input name="due" type="date" value="${esc(b.due||'')}"></label>
+  <label id="duef"${rp.startsWith('paycheck')?' hidden':''}>When is it due next<input name="due" type="date" value="${esc(b.due||'')}"><small class="hint" id="duesay">${esc(dueText(b))}</small></label>
   <label>Paid from<select name="from">${acctOptions(b.from,['checking','credit'],'Cash, or an account not in the app')}</select></label>
   <details class="more"${b.to?' open':''}><summary>Is this a payment to one of your cards or goals?</summary><label>It goes to<select name="to">${acctOptions(b.to,['credit','goal','savings'],'No, it’s paid to someone')}</select></label></details>
   <label class="ck"><input type="checkbox" name="sub"${b.sub?' checked':''}>It’s a subscription</label>
@@ -567,7 +576,8 @@ function billDlg(b,preset){const isNew=!b;b=b||{name:'',amt:'',repeat:'monthly',
     const x={name:fd.name.trim(),amt:pct?0:v,pct:pct?v:0,repeat:pay?'paycheck':fd.how,freq:pay?(fd.how.split('-')[1]||'every'):'every',due:pay?'':fd.due,from:fd.from,to:fd.to||'',auto:!!fd.auto,sub:!!fd.sub,kind:'bill'};
     if(isNew){b={id:uid(),...x};S.bills.push(b)}else Object.assign(b,x);ensureYearlyGoal();refresh()},
   x=>{if(x==='del')setTimeout(()=>confirmDlg('Delete '+b.name+'?','It comes off your bill list and upcoming paychecks. Anything already paid stays.','Delete',()=>{S.bills=S.bills.filter(z=>z!==b);ensureYearlyGoal();refresh()}),30)})}
-dlg.addEventListener('change',e=>{if(e.target.id==='how'){const d=$('#duef');if(d)d.hidden=e.target.value.startsWith('paycheck')}});
+dlg.addEventListener('change',e=>{if(e.target.id==='how'){const d=$('#duef');if(d)d.hidden=e.target.value.startsWith('paycheck')}
+  if(e.target.id==='how'||e.target.name==='due'){const f=e.target.form,o=$('#duesay');if(f&&o){const r=f.how.value,v=f.due.value;o.textContent=v&&!r.startsWith('paycheck')?'Shows as: ('+dueText({repeat:r,due:v})+')':''}}});
 function lineDlg(p,l,fromAcc){const isNew=!l,sh=ensure(p),b=l&&l.bill&&S.bills.find(x=>x.id===l.bill);l=l||{name:'',plan:'',date:p,from:fromAcc||chk()?.id||'',to:''};
   open(`<form><h3>${isNew?'Add a line':esc(l.name)}</h3><div class="fields">
   <label>What is it<input name="name" required value="${esc(l.name)}"></label>
@@ -632,7 +642,7 @@ function lineRow(l,left,sheetKey,plan,opts={}){const a=actOf(l),paid=paidOf(l),d
   const cell=plan?pin(`data-plan="${esc(l.id)}" data-p="${esc(opts.p)}"`,l.plan,'Planned for '+l.name):pin(`data-act-amt="${esc(l.id)}" data-p="${esc(opts.p)}"`,paid?a:null,'Actual for '+l.name,typed?' typed':'');
   const k=sheetKey+'|'+l.id;
   let h=`<div class="row drag${later&&!plan?' later':''}" tabindex="0" data-sheet="${esc(sheetKey)}" data-k="${esc(l.id)}" aria-label="${esc(l.name)}. Hold to move, or Alt and an arrow key.">${plan?'<span></span>':`<button class="tick" type="button" data-act="tick" data-id="${esc(l.id)}" data-p="${esc(opts.p)}" aria-pressed="${paid}" aria-label="Paid: ${esc(l.name)}">✓</button>`}
-  <span class="desc"><button type="button" class="nmb" data-act="editline" data-id="${esc(l.id)}" data-p="${esc(opts.p)}">${esc(l.name)}</button><small>${esc([l.date?md(l.date):'',l.to&&acct(l.to)?'to '+aname(l.to):'',l.auto?'autopay':''].filter(Boolean).join(' · '))}</small>${typed?`<small>you typed this${bank!=null&&Math.abs(bank-l.actual)>.005?' · bank shows '+N(bank):''}</small>`:''}${note}${!plan&&L.length?`<button class="more" type="button" data-act="show" data-id="${esc(k)}">${show[k]?'hide':'show'} ${L.length}</button>`:''}</span>
+  <span class="desc"><button type="button" class="nmb" data-act="editline" data-id="${esc(l.id)}" data-p="${esc(opts.p)}">${esc(l.name)}</button>${l.bill?dueTag(S.bills.find(x=>x.id===l.bill)):''}<small>${esc([l.date?md(l.date):'',l.to&&acct(l.to)?'to '+aname(l.to):'',l.auto?'autopay':''].filter(Boolean).join(' · '))}</small>${typed?`<small>you typed this${bank!=null&&Math.abs(bank-l.actual)>.005?' · bank shows '+N(bank):''}</small>`:''}${note}${!plan&&L.length?`<button class="more" type="button" data-act="show" data-id="${esc(k)}">${show[k]?'hide':'show'} ${L.length}</button>`:''}</span>
   <span class="n amt${!plan&&diff>.005?' over':''}">${cell}</span><span class="n left${left<0&&!opts.owed?' neg':''}">${D(left)}</span></div>`;
   if(!plan&&show[k])h+=items(L);return h}
 const items=L=>`<div class="items">${L.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(t=>`<button type="button" class="row item" data-act="tx" data-id="${esc(t.id)}"><span></span><span class="desc">${esc(md(t.date))} · ${esc(t.note||'')}</span><span class="n">${N(t.amt)}</span><span class="n pen">move ›</span></button>`).join('')}</div>`;
@@ -679,11 +689,11 @@ function vBills(){const groups=[['Every paycheck',b=>isPayRep(b)&&!b.sub],['Mont
   let h=`<div class="sheet"><div class="row head"><span></span><span class="desc">Bill</span><span class="n amt">Amount</span><span class="n left">Each paycheck</span></div>`,tot=0;
   const day=b=>b.due?pd(b.due).getDate():0;
   for(const[g,f]of groups){const L=S.bills.filter(f).sort((a,b)=>day(a)-day(b)||a.name.localeCompare(b.name));if(!L.length)continue;h+=`<div class="sub plain">${esc(g)}</div>`;
-    for(const b of L){const s=shareOf(b);tot+=s;h+=`<div class="row"><span></span><span class="desc"><button type="button" class="nmb" data-act="editbill" data-id="${esc(b.id)}">${esc(b.name)}</button><small>${esc([howText(b),b.from&&acct(b.from)?'from '+aname(b.from):'',b.to&&acct(b.to)?'to '+aname(b.to):'',b.auto?'autopay':''].filter(Boolean).join(' · '))}</small></span><span class="n">${b.pct?`<input class="pin" inputmode="decimal" data-bpct="${esc(b.id)}" value="${esc(b.pct)}%" aria-label="Percent for ${esc(b.name)}">`:pin(`data-bamt="${esc(b.id)}"`,b.amt,'Amount for '+b.name)}</span><span class="n left">${N(s)}</span></div>`}}
+    for(const b of L){const s=shareOf(b);tot+=s;h+=`<div class="row"><span></span><span class="desc"><button type="button" class="nmb" data-act="editbill" data-id="${esc(b.id)}">${esc(b.name)}</button>${dueTag(b)}<small>${esc([isPayRep(b)?howText(b):'',b.from&&acct(b.from)?'from '+aname(b.from):'',b.to&&acct(b.to)?'to '+aname(b.to):'',b.auto?'autopay':''].filter(Boolean).join(' · '))}</small></span><span class="n">${b.pct?`<input class="pin" inputmode="decimal" data-bpct="${esc(b.id)}" value="${esc(b.pct)}%" aria-label="Percent for ${esc(b.name)}">`:pin(`data-bamt="${esc(b.id)}"`,b.amt,'Amount for '+b.name)}</span><span class="n left">${N(s)}</span></div>`}}
   if(!S.bills.length)h+=`<p class="empty" style="margin:12px">No bills yet. Add each thing you pay: rent, power, phone, groceries…</p>`;
   h+=`<button class="addline" type="button" data-act="addbill">+ Add a bill</button></div>`;
   const gs=r2(goalsL().filter(g=>!g.yearly).reduce((s,g)=>s+goalPer(g),0));tot=r2(tot);const left=r2(payAmt()-tot-gs);
-  h+=`<div class="totals"><div><span>Each paycheck</span><b>${D(payAmt())}</b></div><div><span>Bills, divided up</span><b>−${N(tot)}</b></div><div><span>Goals (page 4)</span><b>−${N(gs)}</b></div><div><span>Left each paycheck, on average</span><b class="${left<0?'neg':''}">${D(left)}</b></div></div>
+  h+=`<div class="totals"><div><span>Each paycheck</span><b>${D(payAmt())}</b></div><div><span>Bills, divided up</span><b>${tot?'−':''}${N(tot)}</b></div><div><span>Goals (page 4)</span><b>${gs?'−':''}${N(gs)}</b></div><div><span>Left each paycheck, on average</span><b class="${left<0?'neg':''}">${D(left)}</b></div></div>
   <p class="hint">Yearly bills are divided by your paychecks in a year, and that share goes into your “Yearly bills” goal until the bill is due. Monthly bills are divided the same way here to show the average, but each paycheck sheet pays them in full from the paycheck before they’re due.</p>`;
   return h}
 function vGoals(){const G=goalsL();let h=`<div class="sheet"><div class="row head"><span></span><span class="desc">Goal</span><span class="n amt">Adds</span><span class="n left">Saved</span></div>`,saved=0,per=0;
@@ -727,7 +737,7 @@ function vSetup(){const w=S.wz||{};
     <button class="btn pri wide" type="submit" name="next" value="1">Next</button><button type="button" class="btn wide" data-act="wz" data-v="1">Back</button></form></div>`}
   if(wz===3){const L=S.bills;return `<div class="wz"><div class="step">Step 3 of 5</div><h2>Your bills</h2><p>Add everything you pay: monthly bills, subscriptions, yearly ones. Tap one to start, or “Something else”.</p>
     <div class="sugg">${Object.entries(SUG).filter(([,v])=>!L.some(b=>b.name===v[0])).map(([k,v])=>`<button type="button" data-act="sugg" data-v="${k}">${esc(v[0])}</button>`).join('')}<button type="button" data-act="addbill">Something else…</button></div>
-    ${L.length?`<div class="sheet"><div class="sub plain">Added</div>${L.map(b=>`<div class="row"><span></span><span class="desc"><button type="button" class="nmb" data-act="editbill" data-id="${esc(b.id)}">${esc(b.name)}</button><small>${esc(howText(b))}${b.from&&acct(b.from)?' · from '+esc(aname(b.from)):''}</small></span><span class="n">${b.pct?b.pct+'%':N(b.amt)}</span><span></span></div>`).join('')}</div>`:''}
+    ${L.length?`<div class="sheet"><div class="sub plain">Added</div>${L.map(b=>`<div class="row"><span></span><span class="desc"><button type="button" class="nmb" data-act="editbill" data-id="${esc(b.id)}">${esc(b.name)}</button>${dueTag(b)}<small>${esc(isPayRep(b)?howText(b):({monthly:'monthly',weekly:'weekly',quarterly:'every 3 months',yearly:'yearly',once:'just once'}[b.repeat]||''))}${b.from&&acct(b.from)?' · from '+esc(aname(b.from)):''}</small></span><span class="n">${b.pct?b.pct+'%':N(b.amt)}</span><span></span></div>`).join('')}</div>`:''}
     <button class="btn pri wide" type="button" data-act="wz" data-v="4">Next</button><button type="button" class="btn wide" data-act="wz" data-v="2">Back</button></div>`}
   if(wz===4){const G=goalsL();return `<div class="wz"><div class="step">Step 4 of 5</div><h2>Your goals</h2><p>Money you put aside every paycheck. Optional.</p>
     <div class="sugg">${Object.entries(GSUG).filter(([,n])=>!G.some(g=>g.name===n)).map(([k,n])=>`<button type="button" data-act="gsugg" data-v="${k}">${esc(n)}</button>`).join('')}<button type="button" data-act="addgoal">Something else…</button></div>
