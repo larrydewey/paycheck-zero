@@ -440,7 +440,7 @@ const howto=()=>`<details class="howto"><summary>How to download from your banks
 // Pages: 1 My bills (the list, divided down to a paycheck), 2 Paycheck (the checking sheet), 3 Cards (one sheet per card),
 // 4 Goals. A sheet is saved per payday. It is built from the bill list and the goals, then kept: lines can be moved,
 // typed over, and ticked. Bank transactions land on the line they belong to; the rest is "Not planned".
-const PAGE_VERSION='2026.11.30-4';
+const PAGE_VERSION='2026.11.30-5';
 const PER={weekly:52,biweekly:26,semimonthly:24,monthly:12};
 const today=()=>iso(new Date());
 const chk=()=>acct(S.payAcct)||S.accounts.find(a=>a.type==='checking');
@@ -529,10 +529,13 @@ function link(t,l,remember){t.line=l.id;if(l.to&&!t.to)t.to=l.to;if(remember){S.
 function assignAll(){MEMO={};for(const t of S.tx.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')))if(!t.line)assign(t);MEMO={}}
 
 /* ---------- small pieces ---------- */
-const N=n=>Math.abs(r2(n)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const D=n=>(r2(n)<0?'−$':'$')+N(n);
+// Every amount shows its dollar sign; negatives are in parentheses, like a bank statement.
+const N=n=>'$'+Math.abs(r2(n)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const D=n=>money(n);
 const ord=n=>n+([11,12,13].includes(n%100)?'th':n%10===1?'st':n%10===2?'nd':n%10===3?'rd':'th');
-const pin=(attr,v,label,cls='')=>`<input class="pin${cls}" inputmode="decimal" ${attr} value="${v==null||v===''?'':(+v<0?'-':'')+N(v)}" placeholder="—" aria-label="${esc(label)}">`;
+document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('input.amtpct')&&!/%/.test(t.value))liveFmt(t)},true);
+document.addEventListener('focusout',e=>{const t=e.target;if(t.matches&&t.matches('input.amtpct')&&!/%/.test(t.value))fullFmt(t)});
+const pin=(attr,v,label,cls='')=>`<input class="pin${cls}" inputmode="decimal" data-money="1" autocomplete="off" ${attr} value="${v==null||v===''?'':money(v)}" placeholder="—" aria-label="${esc(label)}">`;
 const SIZE_KEY='pb-text-size',MODE_KEY='pb-mode';
 function applySize(){let s='m';try{s=localStorage.getItem(SIZE_KEY)||'m'}catch(_){}document.documentElement.dataset.size=s}
 applySize();
@@ -562,7 +565,7 @@ function billDlg(b,preset){const isNew=!b;b=b||{name:'',amt:'',repeat:'monthly',
   const hows=[...HOW,...(rp.startsWith('paycheck-')?[[rp,howText(b)]]:[])];
   open(`<form><h3>${isNew?'Add a bill':esc(b.name)}</h3><div class="fields">
   <label>What is it<input name="name" required value="${esc(b.name)}" placeholder="Rocky Mountain Power"></label>
-  <label>How much<input name="amt" required value="${b.pct?esc(b.pct)+'%':b.amt===''?'':N(b.amt)}" inputmode="decimal" placeholder="$0.00"><small class="hint">For a share of each paycheck, like tithing, type a percent: 10%</small></label>
+  <label>How much<input class="amtpct" name="amt" autocomplete="off" required value="${b.pct?esc(b.pct)+'%':b.amt===''?'':N(b.amt)}" inputmode="decimal" placeholder="$0.00"><small class="hint">For a share of each paycheck, like tithing, type a percent: 10%</small></label>
   <label>How often<select name="how" id="how">${hows.map(([k,v])=>`<option value="${k}"${rp===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label>
   <label id="duef"${rp.startsWith('paycheck')?' hidden':''}>When is it due next<input name="due" type="date" value="${esc(b.due||'')}"><small class="hint" id="duesay">${esc(dueText(b))}</small></label>
   <label>Paid from<select name="from">${acctOptions(b.from,['checking','credit'],'Cash, or an account not in the app')}</select></label>
