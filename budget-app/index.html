@@ -21,7 +21,7 @@
 :root[data-theme="dark"]{
   --paper:#13201a; --rule:#26392f; --rule-strong:#4f7a5d; --ink:#e4efe6; --pencil:#93aa9b;
   --margin:#e8796a; --good:#7fd19a; --band:#1b2c23; --card:#0f1a15; --shadow:#0008; --cc:#e9b56f; --cc-band:#2c2416; --warn:#3a1f1b; color-scheme:dark}
-html{font-size:15px;--c1:2.5rem;--nw:7rem}body.noticks{--c1:1.15rem}html[data-size=l]{font-size:17px}html[data-size=xl]{font-size:19.5px}
+html{font-size:15px;--c1:3.3rem;--nw:7rem}body.noticks{--c1:1.6rem}html[data-size=l]{font-size:17px}html[data-size=xl]{font-size:19.5px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{background:var(--paper);color:var(--ink);font:1rem/1.45 var(--body);margin:0;overflow-x:clip}
@@ -142,7 +142,11 @@ dialog.fallback{position:fixed;inset:4vh auto auto 50%;transform:translateX(-50%
 .dl .acts{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem}.dl .acts .sp{flex:1}
 .row.drag{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
 .row.drag input{-webkit-user-select:text;user-select:text}
-.row.drag::after{content:"";position:absolute;left:.25rem;top:50%;width:.5rem;height:1.05rem;transform:translateY(-50%);opacity:.75;background:radial-gradient(circle,var(--pencil) 1.3px,transparent 1.6px) 0 0/.25rem .35rem;pointer-events:none}
+.c1{display:flex;align-items:center;justify-content:flex-end;align-self:stretch}
+/* The drag handle: touching it moves the line straight away; the page never scrolls from it. */
+.grip{position:absolute;left:0;top:0;bottom:0;width:1.6rem;touch-action:none;cursor:grab;z-index:1}
+.grip::before{content:"";position:absolute;left:.45rem;top:50%;width:.55rem;height:1.15rem;transform:translateY(-50%);opacity:.85;background:radial-gradient(circle,var(--pencil) 1.5px,transparent 1.8px) 0 0/.275rem .385rem}
+.row.lifted .grip::before{opacity:1}
 .row.lifted{background:var(--band);box-shadow:0 10px 24px var(--shadow);z-index:3;transform:scale(1.02);border-radius:.4rem;cursor:grabbing;outline:2px solid var(--good)}
 body.dragging,body.dragging *{cursor:grabbing!important}
 @media (max-width:600px){.row>*{padding-left:.3rem;padding-right:.3rem}.pin{padding:.2rem .1rem}.tabs a{font-size:.93rem}}
@@ -440,7 +444,7 @@ const howto=()=>`<details class="howto"><summary>How to download from your banks
 // Pages: 1 My bills (the list, divided down to a paycheck), 2 Paycheck (the checking sheet), 3 Cards (one sheet per card),
 // 4 Goals. A sheet is saved per payday. It is built from the bill list and the goals, then kept: lines can be moved,
 // typed over, and ticked. Bank transactions land on the line they belong to; the rest is "Not planned".
-const PAGE_VERSION='2026.11.30-5';
+const PAGE_VERSION='2026.11.30-6';
 const PER={weekly:52,biweekly:26,semimonthly:24,monthly:12};
 const today=()=>iso(new Date());
 const chk=()=>acct(S.payAcct)||S.accounts.find(a=>a.type==='checking');
@@ -637,14 +641,14 @@ function startOverDlg(){open(`<form><h3>Start completely over?</h3><p>This erase
 function sheetTop(p){const end=step(p,1),last=step(p,1),isCur=p<=today()&&today()<end,first=p<=firstPay();
   return `<div class="mode" role="group" aria-label="Show"><button type="button" data-act="mode" data-v="plan" aria-pressed="${mode==='plan'}">Plan<small>what I expect</small></button><button type="button" data-act="mode" data-v="actual" aria-pressed="${mode!=='plan'}">Actual<small>what really happened</small></button></div>
   <div class="pnav"><button class="nav" type="button" data-act="prev" aria-label="Earlier paycheck"${first?' disabled':''}>‹</button><h2>Paycheck of ${esc(md(p))}<small>${isCur?'this paycheck · ':''}${esc(md(p))} to ${esc(md(iso(pd(last).getTime()-864e5)))}</small></h2><button class="nav" type="button" data-act="next" aria-label="Later paycheck">›</button></div>
-  ${S.seenHelp?'':`<div class="help"><b>How this works:</b> like a checkbook. Each line subtracts from what’s left. <b>Plan</b> is what you expect; <b>Actual</b> is what really happened, so it matches your bank. Hold a line by its dots (⠿) to move it. Tap a dotted-underlined amount to type your own. <button type="button" class="btn sm" data-act="gothelp">Got it</button></div>`}
-  <div class="movebar"><span>Hold a line by its dots and drag it to match your bank.</span><button class="btn sm" type="button" data-act="bydate" data-p="${esc(p)}">Put in date order</button></div>`}
+  ${S.seenHelp?'':`<div class="help"><b>How this works:</b> like a checkbook. Each line subtracts from what’s left. <b>Plan</b> is what you expect; <b>Actual</b> is what really happened, so it matches your bank. Drag a line by its dots (⠿) to move it. Tap a dotted-underlined amount to type your own. <button type="button" class="btn sm" data-act="gothelp">Got it</button></div>`}
+  <div class="movebar"><span>Drag a line by its dots (⠿) to match your bank.</span><button class="btn sm" type="button" data-act="bydate" data-p="${esc(p)}">Put in date order</button></div>`}
 function lineRow(l,left,sheetKey,plan,opts={}){const a=actOf(l),paid=paidOf(l),diff=r2(a-l.plan),L=linked(l),later=!paid&&l.date>today();
   const note=!plan&&paid?(diff>.005?`<small class="over">${D(diff)} more than planned</small>`:diff<-.005?`<small class="under">${D(-diff)} ${opts.each&&l.date<=today()&&step(l.date,1)>today()?'still left to spend':'less than planned'}</small>`:''):'';
   const typed=!plan&&l.actual!=null,bank=L.length?r2(L.reduce((s,t)=>s+t.amt,0)):null;
   const cell=plan?pin(`data-plan="${esc(l.id)}" data-p="${esc(opts.p)}"`,l.plan,'Planned for '+l.name):pin(`data-act-amt="${esc(l.id)}" data-p="${esc(opts.p)}"`,paid?a:null,'Actual for '+l.name,typed?' typed':'');
   const k=sheetKey+'|'+l.id;
-  let h=`<div class="row drag${later&&!plan?' later':''}" tabindex="0" data-sheet="${esc(sheetKey)}" data-k="${esc(l.id)}" aria-label="${esc(l.name)}. Hold to move, or Alt and an arrow key.">${plan?'<span></span>':`<button class="tick" type="button" data-act="tick" data-id="${esc(l.id)}" data-p="${esc(opts.p)}" aria-pressed="${paid}" aria-label="Paid: ${esc(l.name)}">✓</button>`}
+  let h=`<div class="row drag${later&&!plan?' later':''}" tabindex="0" data-sheet="${esc(sheetKey)}" data-k="${esc(l.id)}" aria-label="${esc(l.name)}. Drag the dots to move, or Alt and an arrow key."><span class="c1"><span class="grip" title="Drag to move"></span>${plan?'':`<button class="tick" type="button" data-act="tick" data-id="${esc(l.id)}" data-p="${esc(opts.p)}" aria-pressed="${paid}" aria-label="Paid: ${esc(l.name)}">✓</button>`}</span>
   <span class="desc"><button type="button" class="nmb" data-act="editline" data-id="${esc(l.id)}" data-p="${esc(opts.p)}">${esc(l.name)}</button>${l.bill?dueTag(S.bills.find(x=>x.id===l.bill)):''}<small>${esc([l.date?md(l.date):'',l.to&&acct(l.to)?'to '+aname(l.to):'',l.auto?'autopay':''].filter(Boolean).join(' · '))}</small>${typed?`<small>you typed this${bank!=null&&Math.abs(bank-l.actual)>.005?' · bank shows '+N(bank):''}</small>`:''}${note}${!plan&&L.length?`<button class="more" type="button" data-act="show" data-id="${esc(k)}">${show[k]?'hide':'show'} ${L.length}</button>`:''}</span>
   <span class="n amt${!plan&&diff>.005?' over':''}">${cell}</span><span class="n left${left<0&&!opts.owed?' neg':''}">${D(left)}</span></div>`;
   if(!plan&&show[k])h+=items(L);return h}
@@ -864,13 +868,18 @@ const payOnRaw=d=>d||today();
 
 /* ---------- hold a line to move it ---------- */
 let drag=null,hold=null;
+// Dragging by the dots: pointer events (touch, pen or mouse); the handle has touch-action:none, so nothing scrolls.
+document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('.grip'),row=g&&g.closest('.row.drag');if(!row)return;e.preventDefault();cancelHold();lift(row);if(drag)drag.pid=e.pointerId},{passive:false});
+document.addEventListener('pointermove',e=>{if(drag&&drag.pid===e.pointerId){e.preventDefault();moveTo(e.clientY)}},{passive:false});
+const endPtr=e=>{if(drag&&drag.pid===e.pointerId)drop()};
+document.addEventListener('pointerup',endPtr);document.addEventListener('pointercancel',endPtr);
 const rowsOf=k=>[...document.querySelectorAll(`.row.drag[data-sheet="${CSS.escape(k)}"]`)];
 function lift(row){if(!row.isConnected)return;drag={row,k:row.dataset.sheet};row.classList.add('lifted');document.body.classList.add('dragging');for(const it of document.querySelectorAll('.items'))it.hidden=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}}
 function moveTo(y){for(const r of rowsOf(drag.k)){if(r===drag.row)continue;const b=r.getBoundingClientRect();if(y>b.top&&y<b.bottom){r.parentNode.insertBefore(drag.row,y>b.top+b.height/2?r.nextSibling:r);break}}if(y<70)scrollBy(0,-14);else if(y>innerHeight-70)scrollBy(0,14)}
 function drop(){const d=drag;drag=null;document.body.classList.remove('dragging');if(!d)return;const p=d.k.split(':')[0],sh=sheetOf(p),ids=rowsOf(d.k).map(r=>r.dataset.k);
   const slots=sh.lines.map((l,i)=>ids.includes(l.id)?i:-1).filter(i=>i>=0),by=Object.fromEntries(sh.lines.map(l=>[l.id,l])),nl=sh.lines.slice();ids.forEach((id,n)=>nl[slots[n]]=by[id]);sh.lines=nl;commit()}
 const cancelHold=()=>{if(hold){clearTimeout(hold.timer);hold=null}};
-const grab=e=>{const row=e.target.closest&&e.target.closest('.row.drag');if(!row||e.target.closest('input,button,select,a'))return null;return row};
+const grab=e=>{const row=e.target.closest&&e.target.closest('.row.drag');if(!row||e.target.closest('.grip')||e.target.closest('input,button,select,a'))return null;return row};
 document.addEventListener('touchstart',e=>{const t=e.touches[0],row=grab(e);if(!row)return;cancelHold();hold={x:t.clientX,y:t.clientY,timer:setTimeout(()=>{hold=null;lift(row)},450)}},{passive:true});
 document.addEventListener('touchmove',e=>{const t=e.touches[0];if(drag){e.preventDefault();moveTo(t.clientY);return}if(hold&&(Math.abs(t.clientY-hold.y)>8||Math.abs(t.clientX-hold.x)>8))cancelHold()},{passive:false});
 const endTouch=()=>{cancelHold();if(drag)drop()};
