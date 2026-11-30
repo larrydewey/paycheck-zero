@@ -463,9 +463,9 @@ const plaidOK=()=>srvOn()&&!!(Srv.plaid&&Srv.plaid.configured);
 const pItems=()=>(S.plaid&&S.plaid.items)||[];
 const plaidLinked=()=>plaidOK()&&pItems().some(it=>it.accts.some(p=>acct(p.acct)));
 function plaidWhy(){
-  if(NATIVE&&!srvOn())return '<p class="hint">To connect, sign in to your PaycheckZero server under More. It keeps your Plaid keys, which an app on your phone isn’t allowed to hold.</p><p class="hint">Until then: download a CSV of transactions from your bank or card website and import it here. It works with most banks.</p>';
+  if(NATIVE&&!srvOn())return '<p class="hint">To connect, sign in to your PaycheckZero server under More. It keeps your Plaid keys, which an app on your phone isn’t allowed to hold.</p><p class="hint">Until then: download a CSV of transactions from your bank or card website, then use “Bring in a file from your bank” on the Money page. It works with most banks.</p>';
   if(srvOn())return '<p class="hint">Your server doesn’t have Plaid keys yet. On the server’s website, open Settings › Bank providers and enter your Plaid client ID and secret. Then come back here and tap Connect a bank.</p>';
-  return '<p class="hint">Plaid only works through a small private server that holds your Plaid keys — a page like this one isn’t allowed to keep them. Once that server exists, this button opens Plaid’s sign-in and your accounts sync here.</p><p class="hint">Until then: download a CSV of transactions from your bank or card website and use “Import bank CSV”. It works with most banks.</p>'}
+  return '<p class="hint">Plaid only works through a small private server that holds your Plaid keys — a page like this one isn’t allowed to keep them. Once that server exists, this button opens Plaid’s sign-in and your accounts sync here.</p><p class="hint">Until then: download a CSV of transactions from your bank or card website, then use “Bring in a file from your bank” on the Money page. It works with most banks.</p>'}
 const ago=t=>{const s=(Date.now()-new Date(t))/1e3;return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<129600?Math.round(s/3600)+' hours ago':'on '+md(iso(new Date(t)))};
 function plaidBox(){if(!plaidOK())return '';const L=pItems();
   return `<div class="plaidc">${L.length?`<ul class="list">${L.map(it=>{const on=it.accts.filter(p=>acct(p.acct)).length;
