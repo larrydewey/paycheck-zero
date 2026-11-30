@@ -267,3 +267,52 @@ What changed in `budget-app/index.html` (data model v3; the money math, bank mat
   - Amounts stack under names on narrow screens.
 - **Removed:** the Card tab's charge countdown, 50/30/20, drag reordering, by-category view, inline editing, search boxes, subcategory splits, the balance and 6-month charts, and the hold-to-start-over header button.
 - **Tests:** Playwright scripts cover setup, bill/paycheck sync, Money, Add, Spending, Settings, the Plan merge, Plaid and sync on `/budget`, the Android message path, and offline CSV import. They are run by hand and are not in `e2e/` yet.
+
+## Paycheck Budget: the paper register (2026-11-30)
+
+Owner feedback on the simplified version: they disliked it. A series of sketches (private Claude link, `register-sketch`) arrived at how they budget on paper:
+
+1. List every bill (monthly, subscriptions, yearly), divided down to a paycheck.
+2. Plan each paycheck line by line, starting from what is really in checking, with "left" running down the side.
+3. Write in actual numbers until the sheet matches the bank.
+4. Keep goal accounts.
+
+Credit cards are kept separate. `budget-app/index.html` was rebuilt to match (data model v4).
+
+- **Four numbered pages** (1 My bills · 2 Paycheck · 3 Cards · 4 Goals), each showing its key number at the top. Settings sits behind a header button; Start over stays in the header.
+- **A sheet is saved per payday** (`S.sheets[date]`).
+  - It is built from the bill list and goals.
+  - Bill or goal edits update this and later sheets, except lines that were paid, typed over, or added by hand.
+  - Each line has a plan and an actual. The actual comes from linked transactions, a typed amount, or a tick (the plan amount).
+- **One switch for Plan / Actual.**
+  - Checking starts from the typed or carried-over balance.
+  - A card sheet starts from what was owed, adds its charges, and subtracts the payment line from checking.
+  - Bank balances (Plaid) or typed figures check each sheet: "✓ matches".
+- **Bills paid as planned fold into one line.** Lines are moved by holding them (touch, mouse, or Alt+arrow); "Put in date order" sorts them. Amounts on every page can be typed.
+- **Yearly bills feed an automatic "Yearly bills" goal.** A bill amount ending in % is a share of each paycheck (tithing).
+- **Transactions are linked to lines** (`t.line`), in this order:
+  1. the to-account (transfers);
+  2. remembered payees (`S.payees`, learned when the person moves one);
+  3. shared words with the line's name;
+  4. the store's kind (the old rules);
+  5. the same amount within 7 days.
+  A deposit near the paycheck amount within 5 days becomes the paycheck (`sheet.payTx`).
+- **Bank matching changed.** `bankMerge` no longer matches hand-entered pending entries (there are none). It still dedupes, recognises CSV twins, pairs both sides of a transfer, and attaches the second side to an existing transfer.
+- **Conversion from v3:**
+  - the current paycheck becomes the first sheet, with the start balance back-computed so "left now" equals the old checking balance;
+  - generated line/paycheck transactions are dropped (the paid flags carry them);
+  - savings funds become goals;
+  - the Plan list joins the bill list.
+- **Readability:**
+  - helper text at least 5.1:1 contrast;
+  - text sizes Normal, Large and Extra large;
+  - at Large and Extra large on a phone, amounts sit under names;
+  - a first-time "like a checkbook" explanation.
+- **Removed:** the Spending tab, categories in the interface, "+ Add" spent/got/moved, and the per-account registers.
+- **Tests (Playwright, run by hand):**
+  - setup and everyday use;
+  - Extra large layout on every page;
+  - v3 conversion, Plaid, sync and payee memory on `/budget` against the test server;
+  - the Android message path;
+  - offline CSV onto lines.
+  - `cargo test --test budget` passes; the APK builds.

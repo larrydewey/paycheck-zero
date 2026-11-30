@@ -43,21 +43,24 @@ connections through Plaid and a budget that stays in sync between your phone and
    `io.github.larrydewey.paycheckbudget`. For the debug build, also add
    `io.github.larrydewey.paycheckbudget.debug`. Plaid needs this for banks that sign you in
    through their own app or website (OAuth), such as Capital One, Citi and Schwab.
-3. **In the app**, open **Money › Bring in your bank activity › Connect a bank**. After you sign
+3. **In the app**, open **Settings › Bring in your bank activity › Connect my bank**. After you sign
    in to the bank, choose where each of its accounts goes: one of your existing accounts, a new
    account, or "Don't bring it in". Also choose the date to bring transactions in from.
 
 What a sync does (the same rules as CSV import):
 
 - Skips anything already brought in.
-- Matches bills you checked off (same amount, within a week, any wording) and marks them
-  **cleared**.
-- Gives new purchases a category: the app's own rules first, then Plaid's category.
-- Turns a card payment seen from both checking and the card into **one transfer**, so it doesn't
-  count as spending.
+- Puts each transaction on its line of that paycheck's sheet: a store you moved before goes where
+  you put it last time; otherwise a match on the name ("NETFLIX.COM" → Netflix), the kind of store
+  (Smith's → Groceries), or the same amount within a week of the due date. A deposit about the
+  size of your paycheck becomes the paycheck. Everything else goes on **Not planned**, where you
+  tap it to move it, and the app remembers.
+- Turns a card payment seen from both checking and the card into **one transfer**, so it isn't
+  counted twice.
 - Leaves pending charges out until they post.
 - Follows Plaid when it changes or removes a transaction.
-- Shows each account's bank balance on its page, and says whether the app agrees.
+- Shows the bank's balance under Actual on the Paycheck and Cards pages, with ✓ matches, or how
+  far apart they are.
 - Starts a new account at the bank's own balance.
 
 Banks sync by themselves when you open the app, if their last sync was more than 4 hours ago, and
