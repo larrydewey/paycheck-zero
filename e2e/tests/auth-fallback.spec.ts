@@ -15,7 +15,8 @@ test.describe("sign-in resilience", () => {
     await page.getByLabel("Email").fill(EMAIL);
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/paychecks\//);
+    // Lands on the Paycheck Budget app (which shows a note when JavaScript is off).
+    await expect(page).toHaveURL(/\/budget\?signed_in=1$/);
     await ctx.close();
   });
 

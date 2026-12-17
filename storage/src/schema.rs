@@ -14,7 +14,39 @@
 //! - `refresh_tokens` and `sync_ops` support auth and offline sync.
 
 /// Ordered migrations: (version, statements).
-pub const MIGRATIONS: &[(i64, &[&str])] = &[(1, V1), (2, V2), (3, V3), (4, V4), (5, V5), (6, V6), (7, V7), (8, V8)];
+pub const MIGRATIONS: &[(i64, &[&str])] = &[(1, V1), (2, V2), (3, V3), (4, V4), (5, V5), (6, V6), (7, V7), (8, V8), (9, V9)];
+
+/// v9: the Paycheck Budget phone app. Its whole budget is one JSON document
+/// per user, stored in chunks so it fits every engine's VARCHAR limit, with
+/// a version for optimistic concurrency; its Plaid connections keep their
+/// access tokens (encrypted by the web layer) apart from the budget JSON.
+const V9: &[&str] = &[
+    r#"CREATE TABLE budget_docs (
+    user_id         VARCHAR(36) NOT NULL,
+    name            VARCHAR(40) NOT NULL,
+    version         BIGINT NOT NULL,
+    updated_at      VARCHAR(40) NOT NULL,
+    PRIMARY KEY (user_id, name),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)"#,
+    r#"CREATE TABLE budget_doc_chunks (
+    user_id         VARCHAR(36) NOT NULL,
+    name            VARCHAR(40) NOT NULL,
+    seq             BIGINT NOT NULL,
+    data            VARCHAR(8000) NOT NULL,
+    PRIMARY KEY (user_id, name, seq),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)"#,
+    r#"CREATE TABLE budget_plaid_items (
+    id              VARCHAR(36) NOT NULL PRIMARY KEY,
+    user_id         VARCHAR(36) NOT NULL,
+    item_id         VARCHAR(100) NOT NULL,
+    institution     VARCHAR(200) NOT NULL,
+    access_token    VARCHAR(1000) NOT NULL,
+    created_at      VARCHAR(40) NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)"#,
+];
 
 /// v8: a payoff goal may cover part of a debt. `starting_amount` now holds
 /// the debt when the goal started and `target_amount` how much of it to pay
@@ -289,6 +321,9 @@ const V1: &[&str] = &[
 
 /// Tables in child-first order (for resets).
 pub const TABLES_CHILD_FIRST: &[&str] = &[
+    "budget_plaid_items",
+    "budget_doc_chunks",
+    "budget_docs",
     "app_settings",
     "bank_seen",
     "bank_links",

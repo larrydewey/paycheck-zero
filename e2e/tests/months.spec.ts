@@ -125,7 +125,7 @@ test.describe("months", () => {
     const s = await seed("history");
     await login();
     await pz.overview(page, s, "2026-08");
-    await page.goto("/");
+    await page.goto("/classic");
     await expect(page).toHaveURL(new RegExp(`/months/${s.months["2026-08"].id}/paychecks/`));
   });
 });

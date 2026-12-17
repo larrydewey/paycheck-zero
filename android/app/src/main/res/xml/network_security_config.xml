@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app talks to the person's own PaycheckZero server. Plain http:// is
+     allowed so a server on the home Wi-Fi (http://192.168.x.x:8080) works,
+     and user-installed certificates are trusted so a self-signed HTTPS
+     server works once its certificate is installed on the phone. The app
+     warns in the sign-in form that http:// is for home networks only. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

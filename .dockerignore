@@ -9,3 +9,6 @@ e2e
 *.bak-before-*
 paycheckzero.key
 *.key
+android/.gradle
+android/build
+android/app/build
