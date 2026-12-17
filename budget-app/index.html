@@ -444,7 +444,7 @@ const howto=()=>`<details class="howto"><summary>How to download from your banks
 // Pages: 1 My bills (the list, divided down to a paycheck), 2 Paycheck (the checking sheet), 3 Cards (one sheet per card),
 // 4 Goals. A sheet is saved per payday. It is built from the bill list and the goals, then kept: lines can be moved,
 // typed over, and ticked. Bank transactions land on the line they belong to; the rest is "Not planned".
-const PAGE_VERSION='2026.11.30-6';
+const PAGE_VERSION='2026.12.17-1';
 const PER={weekly:52,biweekly:26,semimonthly:24,monthly:12};
 const today=()=>iso(new Date());
 const chk=()=>acct(S.payAcct)||S.accounts.find(a=>a.type==='checking');
@@ -623,12 +623,13 @@ function txDlg(t){const p=payOn(t.date),sh=ensure(p),C=sh.lines.filter(l=>l.from
   fd=>{if(!fd.line){delete t.line;if(fd.remember&&S.payees)delete S.payees[norm(t.note)];MEMO={};return}const l=C.find(x=>x.id===fd.line);if(l)link(t,l,!!fd.remember)},
   x=>{if(x==='del')setTimeout(()=>confirmDlg('Delete this transaction?','Use this for a doubled entry. If it came from your bank, it won’t come back.','Delete',()=>{S.tx=S.tx.filter(z=>z!==t);if(sh.payTx===t.id){delete sh.payTx}}),30)})}
 function acctDlg(a,type){const isNew=!a;a=a||{name:'',type:type||'checking',open:0,bank:''};const owe=a.type==='credit';
-  open(`<form><h3>${isNew?'Add an account':esc(a.name)}</h3><div class="fields">
+  open(`<form><h3>${isNew?(owe?'Add a credit card':'Add an account'):esc(a.name)}</h3><div class="fields">
   <label>Name<input name="name" required value="${esc(a.name)}" placeholder="${owe?'Citi card':'Ally Checking'}"></label>
   <label>Kind<select name="type" id="atype">${[['checking','Checking'],['credit','Credit card'],['savings','Savings'],['retirement','Retirement or investment']].map(([k,v])=>`<option value="${k}"${a.type===k?' selected':''}>${v}</option>`).join('')}</select></label>
   <label>${isNew?'How much is in it now (for a card: what you owe)':'Starting balance (for a card: what you owed)'}<input name="open" data-money="1" inputmode="decimal" value="${N(owe?-(+a.open||0):+a.open||0)}"></label></div>
   ${acts(isNew?'':'<button type="button" class="btn danger" data-d="del">Delete</button>',isNew?'Add':'Save')}</form>`,
-  fd=>{const v=r2(fd.open),x={name:fd.name.trim(),type:fd.type,open:fd.type==='credit'?-v:v};if(isNew){const n={id:uid(),bank:'',...x};S.accounts.push(n);if(n.type==='checking'&&!acct(S.payAcct))S.payAcct=n.id}else Object.assign(a,x)},
+  fd=>{const v=r2(fd.open),x={name:fd.name.trim(),type:fd.type,open:fd.type==='credit'?-v:v};if(isNew){const n={id:uid(),bank:'',...x};S.accounts.push(n);if(n.type==='checking'&&!acct(S.payAcct))S.payAcct=n.id;
+    if(n.type==='credit'&&S.setup){const sh=ensure(payOn(today()));sh.cardStart=sh.cardStart||{};sh.cardStart[n.id]=v}}else Object.assign(a,x)},
   x=>{if(x==='del')setTimeout(()=>confirmDlg('Delete '+a.name+'?','Its lines stay on past sheets. Bank activity for it stops coming in.','Delete',()=>{S.accounts=S.accounts.filter(z=>z!==a)}),30)})}
 function ensureYearlyGoal(){const has=S.bills.some(b=>b.repeat==='yearly'),g=S.accounts.find(a=>a.yearly);
   if(has&&!g)S.accounts.push({id:uid(),type:'goal',yearly:true,name:'Yearly bills',goal:0,per:0,open:0,bank:''});
@@ -691,6 +692,7 @@ function vCards(){const p=curP,sh=ensure(p),plan=mode==='plan',CS=cardsL(),end=s
     h+=`<button class="addline" type="button" data-act="addline" data-p="${esc(p)}" data-from="${esc(c.id)}">+ Add a line to ${esc(c.name)}</button>`;
     h+=`<div class="row end"><span></span><span class="desc">${plan?'Expected to owe':'Owe now'}</span><span></span><span class="n left">${D(owed)}</span></div></div>`;
     if(!plan&&isCur)h+=bankCheck(c,owed,`data-bankcard="${esc(p)}|${esc(c.id)}"`,sh.cardSays&&sh.cardSays[c.id],c.name+' says you owe')}
+  h+=`<button class="btn wide" type="button" data-act="addacct" data-v="credit">+ Add another credit card</button>`;
   return sheetTop(p)+h}
 function vBills(){const groups=[['Every paycheck',b=>isPayRep(b)&&!b.sub],['Monthly',b=>b.repeat==='monthly'&&!b.sub],['Subscriptions',b=>b.sub&&b.repeat!=='yearly'],['Weekly',b=>b.repeat==='weekly'&&!b.sub],['Every few months',b=>b.repeat==='quarterly'&&!b.sub],['Yearly (set aside a little each paycheck)',b=>b.repeat==='yearly'],['Just once',b=>b.repeat==='once'&&!b.sub]];
   let h=`<div class="sheet"><div class="row head"><span></span><span class="desc">Bill</span><span class="n amt">Amount</span><span class="n left">Each paycheck</span></div>`,tot=0;
